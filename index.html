@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS2 Web Prototype - Step 1</title>
+  <title>CS2 Web Prototype - Step 1.5 (Maps & Architecture)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -16,7 +16,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #14181f;
+      background: #10141b;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       color: #f3f5f8;
     }
@@ -27,7 +27,7 @@
       height: 100%;
     }
 
-    /* CS2 스타일 HUD 오버레이 */
+    /* HUD */
     #hud {
       position: fixed;
       inset: 0;
@@ -39,7 +39,6 @@
       display: block;
     }
 
-    /* 상단 스코어 & 타이머 */
     .top-bar {
       position: absolute;
       top: 16px;
@@ -48,8 +47,8 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: rgba(15, 19, 26, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(13, 17, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(6px);
       padding: 6px 14px;
       border-radius: 4px;
@@ -68,33 +67,36 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* 중앙 크로스헤어 */
+    .map-badge {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      background: rgba(13, 17, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #d7e1ef;
+    }
+
+    /* 점(Dot) 크로스헤어 */
     #crosshair {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 24px;
-      height: 24px;
+      width: 5px;
+      height: 5px;
       transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #4dff7c;
+      box-shadow:
+        0 0 0 1.5px rgba(0, 0, 0, 0.88),
+        0 0 6px rgba(77, 255, 124, 0.55);
     }
 
-    .ch-line {
-      position: absolute;
-      background: rgba(90, 255, 130, 0.92);
-      box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
-    }
-
-    .ch-top    { width: 2px; height: 7px; top: 0; left: 11px; }
-    .ch-bottom { width: 2px; height: 7px; bottom: 0; left: 11px; }
-    .ch-left   { width: 7px; height: 2px; left: 0; top: 11px; }
-    .ch-right  { width: 7px; height: 2px; right: 0; top: 11px; }
-    .ch-dot    {
-      width: 2px; height: 2px;
-      top: 11px; left: 11px;
-      background: rgba(90, 255, 130, 0.95);
-    }
-
-    /* 하단 체력 / 방어구 / 탄약 */
+    /* 하단 HUD */
     .bottom-hud {
       position: absolute;
       left: 24px;
@@ -108,8 +110,8 @@
     .vit-panel {
       display: flex;
       gap: 14px;
-      background: rgba(15, 19, 26, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(13, 17, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 10px 16px;
       border-radius: 4px;
     }
@@ -131,8 +133,8 @@
     .ar-val { color: #78b7ff; }
 
     .ammo-panel {
-      background: rgba(15, 19, 26, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(13, 17, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 10px 18px;
       border-radius: 4px;
       text-align: right;
@@ -156,11 +158,11 @@
       color: #9aa6b8;
     }
 
-    /* 시작 / 일시정지 오버레이 */
+    /* 시작 / 맵 선택 오버레이 */
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(10, 13, 18, 0.82);
+      background: radial-gradient(circle at 50% 35%, rgba(22, 29, 41, 0.88), rgba(9, 12, 17, 0.95));
       backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
@@ -177,39 +179,97 @@
     }
 
     #overlay h1 {
-      font-size: 36px;
-      letter-spacing: 1px;
+      font-size: 34px;
+      letter-spacing: 1.5px;
       color: #f5c25b;
     }
 
-    #overlay p {
-      max-width: 520px;
+    .subtitle {
+      max-width: 580px;
       color: #c5d0e0;
-      line-height: 1.6;
-      font-size: 15px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    /* 맵 선택 카드 */
+    .map-selector {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(230px, 280px));
+      gap: 14px;
+      margin: 4px 0;
+    }
+
+    .map-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .map-card:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(245, 194, 91, 0.55);
+    }
+
+    .map-card.selected {
+      background: rgba(245, 194, 91, 0.14);
+      border-color: #f5c25b;
+      box-shadow: 0 0 18px rgba(245, 194, 91, 0.2);
+    }
+
+    .map-card .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      margin-bottom: 6px;
+      background: rgba(245, 194, 91, 0.22);
+      color: #ffd57e;
+    }
+
+    .map-card.nuke-card .tag {
+      background: rgba(104, 168, 255, 0.22);
+      color: #96c5ff;
+    }
+
+    .map-card h3 {
+      font-size: 17px;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .map-card p {
+      font-size: 12.5px;
+      color: #b4c1d4;
+      line-height: 1.45;
     }
 
     .key-hints {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
-      font-size: 13px;
+      gap: 8px;
+      font-size: 12.5px;
       color: #dce5f2;
     }
 
     .key-hints span {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 5px 10px;
       border-radius: 4px;
     }
 
     #start-btn {
-      margin-top: 6px;
-      padding: 12px 32px;
+      margin-top: 4px;
+      padding: 12px 36px;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
       color: #11151c;
       background: #f5c25b;
       border: none;
@@ -228,7 +288,7 @@
       top: 16px;
       right: 20px;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(255, 255, 255, 0.68);
       font-variant-numeric: tabular-nums;
       pointer-events: none;
     }
@@ -247,6 +307,8 @@
   <canvas id="game-canvas"></canvas>
 
   <div id="hud">
+    <div id="map-badge" class="map-badge">DE_MIRAGE // SECTOR A</div>
+
     <div class="top-bar">
       <span class="team-ct">CT</span>
       <span id="score-ct" class="score-num team-ct">0</span>
@@ -255,13 +317,8 @@
       <span class="team-t">T</span>
     </div>
 
-    <div id="crosshair">
-      <div class="ch-line ch-top"></div>
-      <div class="ch-line ch-bottom"></div>
-      <div class="ch-line ch-left"></div>
-      <div class="ch-line ch-right"></div>
-      <div class="ch-dot"></div>
-    </div>
+    <!-- 점 크로스헤어 -->
+    <div id="crosshair"></div>
 
     <div class="bottom-hud">
       <div class="vit-panel">
@@ -276,7 +333,7 @@
       </div>
 
       <div class="ammo-panel">
-        <div class="weapon-name">AK-47 (STEP 1)</div>
+        <div class="weapon-name">AK-47 (READY FOR STEP 2)</div>
         <div class="ammo-nums">
           <span id="ammo-cur">30</span>
           <span id="ammo-res" class="ammo-reserve">/ 90</span>
@@ -289,16 +346,30 @@
 
   <div id="overlay">
     <h1>CS2 WEB PROTOTYPE</h1>
-    <p>
-      Step 1: 3D 사막/미드 스타일 전장, 1인칭 포인터 락 이동 및 충돌 처리, 기본 HUD가 구성된 상태야.
-      화면을 클릭하면 마우스 시점이 잠기고 바로 돌아다닐 수 있어.
+    <p class="subtitle">
+      플레이할 전장을 선택한 뒤 입장해. ESC를 누르면 언제든 맵을 바꿀 수 있어.
     </p>
+
+    <div class="map-selector">
+      <div class="map-card selected" data-map="mirage">
+        <span class="tag">DESERT // SUNLIT</span>
+        <h3>DE_MIRAGE (사막 유적지)</h3>
+        <p>사암 아치 통로, 계단형 테라스 발코니, 나무 보급 크레이트, 중앙 장갑 트럭과 가로등이 배치된 클래식 전장</p>
+      </div>
+
+      <div class="map-card nuke-card" data-map="nuke">
+        <span class="tag">FACILITY // TACTICAL</span>
+        <h3>DE_NUKE (원자로 야드)</h3>
+        <p>원자로 돔 구조물, 대형 화물 컨테이너, 2층 철골 캣워크, 경고 바리케이드와 화학 드럼통이 있는 산업 기지</p>
+      </div>
+    </div>
+
     <div class="key-hints">
       <span><b>W A S D</b> 이동</span>
       <span><b>SHIFT</b> 걷기</span>
       <span><b>SPACE</b> 점프</span>
-      <span><b>마우스</b> 시점 조준</span>
-      <span><b>ESC</b> 메뉴</span>
+      <span><b>계단</b> 자동 오르기</span>
+      <span><b>ESC</b> 메뉴 / 맵 변경</span>
     </div>
     <button id="start-btn" type="button">전장 입장하기</button>
   </div>
@@ -314,170 +385,598 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x88b4dc);
-    scene.fog = new THREE.FogExp2(0x9fc2de, 0.011);
 
     const camera = new THREE.PerspectiveCamera(
       75,
       window.innerWidth / window.innerHeight,
       0.1,
-      250
+      280
     );
 
     const EYE_HEIGHT = 1.72;
-    const PLAYER_RADIUS = 0.55;
+    const PLAYER_RADIUS = 0.52;
+    const STEP_HEIGHT = 0.55; // 계단/낮은 턱 자동 오르기 허용 높이
     const GRAVITY = 24.0;
     const JUMP_SPEED = 8.4;
-    const RUN_SPEED = 7.6;
+    const RUN_SPEED = 7.8;
     const WALK_SPEED = 4.2;
 
-    const playerStartPos = new THREE.Vector3(0, EYE_HEIGHT, 24);
-    camera.position.copy(playerStartPos);
-
-    // 2. 조명 설정 (CS2 낮 전장 느낌)
-    const hemiLight = new THREE.HemisphereLight(0xdbeeff, 0x8c7355, 0.85);
-    hemiLight.position.set(0, 40, 0);
+    // 2. 조명
+    const hemiLight = new THREE.HemisphereLight(0xdbeeff, 0x8c7355, 0.9);
+    hemiLight.position.set(0, 45, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff2d6, 1.8);
-    dirLight.position.set(26, 38, 22);
+    const dirLight = new THREE.DirectionalLight(0xfff2d6, 2.0);
+    dirLight.position.set(28, 42, 24);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
     dirLight.shadow.mapSize.height = 2048;
     dirLight.shadow.camera.near = 5;
-    dirLight.shadow.camera.far = 120;
-    const d = 42;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.camera.far = 135;
+    const shadowBound = 46;
+    dirLight.shadow.camera.left = -shadowBound;
+    dirLight.shadow.camera.right = shadowBound;
+    dirLight.shadow.camera.top = shadowBound;
+    dirLight.shadow.camera.bottom = -shadowBound;
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    // 3. 프로시저럴 텍스처 생성기 (외부 에셋 없이 깃허브 단독 구동용)
-    function createGridTexture(baseHex, lineHex, repeatX = 1, repeatY = 1) {
+    // 3. 고디테일 프로시저럴 텍스처 팩
+    function makeCanvasTexture(drawFn, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = 512;
+      c.height = 512;
       const ctx = c.getContext('2d');
-
-      ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 256);
-
-      // 미세 노이즈
-      for (let i = 0; i < 900; i++) {
-        const x = (i * 73) % 256;
-        const y = (i * 137) % 256;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
-        ctx.fillRect(x, y, 2, 2);
-      }
-
-      ctx.strokeStyle = lineHex;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(1.5, 1.5, 253, 253);
-
-      ctx.beginPath();
-      ctx.moveTo(0, 128);
-      ctx.lineTo(256, 128);
-      ctx.moveTo(128, 0);
-      ctx.lineTo(128, 256);
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      drawFn(ctx, 512, 512);
 
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(repeatX, repeatY);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
       return tex;
     }
 
-    const floorTex = createGridTexture('#c9ae82', '#9e8258', 18, 18);
-    const wallTex = createGridTexture('#d8c6a5', '#8c785c', 2, 1);
-    const crateTex = createGridTexture('#b57c46', '#5e3b1c', 1, 1);
+    // 사막 석재 타일 바닥
+    const sandstoneFloorTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#cbb086';
+      ctx.fillRect(0, 0, w, h);
 
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTex,
-      roughness: 0.85,
-      metalness: 0.05
-    });
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: wallTex,
-      roughness: 0.78,
-      metalness: 0.05
-    });
-    const crateMat = new THREE.MeshStandardMaterial({
-      map: crateTex,
-      roughness: 0.7,
-      metalness: 0.1
-    });
-    const coverMat = new THREE.MeshStandardMaterial({
-      color: 0x566270,
-      roughness: 0.6,
-      metalness: 0.25
-    });
+      const tiles = 4;
+      const step = w / tiles;
+      for (let gx = 0; gx < tiles; gx++) {
+        for (let gy = 0; gy < tiles; gy++) {
+          const shade = ((gx + gy) % 2 === 0) ? 'rgba(255,245,225,0.06)' : 'rgba(90,65,35,0.06)';
+          ctx.fillStyle = shade;
+          ctx.fillRect(gx * step, gy * step, step, step);
+        }
+      }
 
-    // 충돌 AABB 목록 저장
-    const colliders = [];
+      for (let i = 0; i < 3500; i++) {
+        const x = (i * 97) % w;
+        const y = (i * 193) % h;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(70,50,25,0.06)';
+        ctx.fillRect(x, y, 2, 2);
+      }
 
-    function addBox(x, y, z, w, h, d, mat) {
+      ctx.strokeStyle = 'rgba(110, 86, 54, 0.45)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i <= tiles; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * step, 0);
+        ctx.lineTo(i * step, h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i * step);
+        ctx.lineTo(w, i * step);
+        ctx.stroke();
+      }
+    }, 16, 16);
+
+    // 회반죽/사암 벽체 텍스처
+    const plasterWallTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#decba8';
+      ctx.fillRect(0, 0, w, h);
+
+      // 하단 웨더드 띠
+      ctx.fillStyle = '#bfa67e';
+      ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+      // 벽돌 흔적
+      ctx.fillStyle = 'rgba(145, 118, 82, 0.22)';
+      for (let row = 0; row < 8; row++) {
+        const y = row * 64 + 14;
+        const offset = (row % 2) * 40;
+        for (let col = 0; col < 5; col++) {
+          if ((row + col) % 3 === 0) {
+            ctx.fillRect(col * 110 + offset, y, 88, 36);
+          }
+        }
+      }
+
+      for (let i = 0; i < 2800; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(60,45,25,0.04)';
+        ctx.fillRect((i * 131) % w, (i * 257) % h, 2, 2);
+      }
+    }, 2, 1);
+
+    // 나무 보급 크레이트 텍스처
+    const woodCrateTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#a86e3b';
+      ctx.fillRect(0, 0, w, h);
+
+      // 판자 결
+      ctx.fillStyle = 'rgba(65, 36, 12, 0.28)';
+      for (let i = 1; i < 6; i++) {
+        ctx.fillRect(0, (h / 6) * i - 2, w, 4);
+      }
+
+      // 대각선 보강목
+      ctx.save();
+      ctx.strokeStyle = '#7c4c22';
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      ctx.moveTo(20, 20);
+      ctx.lineTo(w - 20, h - 20);
+      ctx.stroke();
+      ctx.restore();
+
+      // 외곽 프레임
+      ctx.strokeStyle = '#6c401a';
+      ctx.lineWidth = 42;
+      ctx.strokeRect(21, 21, w - 42, h - 42);
+
+      // 스텐실 마크
+      ctx.fillStyle = 'rgba(35, 22, 10, 0.55)';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText('SUPPLY // A-02', 64, 110);
+    }, 1, 1);
+
+    // 산업 콘크리트 바닥 텍스처 (Nuke용)
+    const concreteFloorTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#68717c';
+      ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+        ctx.fillRect((i * 89) % w, (i * 179) % h, 2, 2);
+      }
+
+      ctx.strokeStyle = 'rgba(35, 40, 48, 0.5)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w / 2, h);
+      ctx.stroke();
+    }, 16, 16);
+
+    // 골판지 컨테이너 텍스처
+    function createContainerTex(mainColor, stripeColor, labelText) {
+      return makeCanvasTexture((ctx, w, h) => {
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(0, 0, w, h);
+
+        // 골판지 세로 주름
+        for (let x = 0; x < w; x += 24) {
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.fillRect(x, 0, 8, h);
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fillRect(x + 12, 0, 8, h);
+        }
+
+        // 상/하단 프레임
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(0, 0, w, 28);
+        ctx.fillRect(0, h - 28, w, 28);
+
+        // 포인트 띠 & 텍스트
+        ctx.fillStyle = stripeColor;
+        ctx.fillRect(36, 72, 180, 42);
+        ctx.fillStyle = '#11161d';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(labelText, 48, 102);
+      }, 1, 1);
+    }
+
+    // 노란/검정 경고 스트라이프 텍스처
+    const hazardTex = makeCanvasTexture((ctx, w, h) => {
+      ctx.fillStyle = '#e6b422';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#1d222b';
+      for (let i = -h; i < w + h; i += 64) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 32, 0);
+        ctx.lineTo(i - h + 32, h);
+        ctx.lineTo(i - h, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }, 3, 1);
+
+    const materials = {
+      sandFloor: new THREE.MeshStandardMaterial({ map: sandstoneFloorTex, roughness: 0.85 }),
+      plasterWall: new THREE.MeshStandardMaterial({ map: plasterWallTex, roughness: 0.78 }),
+      sandTrim: new THREE.MeshStandardMaterial({ color: 0xb09268, roughness: 0.72 }),
+      woodCrate: new THREE.MeshStandardMaterial({ map: woodCrateTex, roughness: 0.68 }),
+      concreteFloor: new THREE.MeshStandardMaterial({ map: concreteFloorTex, roughness: 0.82 }),
+      facilityWall: new THREE.MeshStandardMaterial({ color: 0x4b5868, roughness: 0.62, metalness: 0.25 }),
+      steelDark: new THREE.MeshStandardMaterial({ color: 0x2b333e, roughness: 0.45, metalness: 0.6 }),
+      steelLight: new THREE.MeshStandardMaterial({ color: 0x8f9ba8, roughness: 0.4, metalness: 0.65 }),
+      containerBlue: new THREE.MeshStandardMaterial({
+        map: createContainerTex('#2b5885', '#f2b84b', 'CT-CARGO 04'),
+        roughness: 0.55,
+        metalness: 0.35
+      }),
+      containerRed: new THREE.MeshStandardMaterial({
+        map: createContainerTex('#8c3832', '#f3f5f8', 'HAZMAT // 09'),
+        roughness: 0.55,
+        metalness: 0.35
+      }),
+      hazard: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.6 }),
+      foliage: new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.8 }),
+      terracotta: new THREE.MeshStandardMaterial({ color: 0xa85538, roughness: 0.75 }),
+      warmLamp: new THREE.MeshStandardMaterial({
+        color: 0xfff0c2,
+        emissive: 0xffb84d,
+        emissiveIntensity: 1.6
+      }),
+      cyanGlow: new THREE.MeshStandardMaterial({
+        color: 0xbbeeff,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 1.4
+      })
+    };
+
+    // 4. 맵 빌더 헬퍼 (현재 맵 그룹 & 충돌체 관리)
+    let mapGroup = new THREE.Group();
+    scene.add(mapGroup);
+    let colliders = [];
+
+    function clearMap() {
+      scene.remove(mapGroup);
+      mapGroup = new THREE.Group();
+      scene.add(mapGroup);
+      colliders = [];
+    }
+
+    function addBox(x, y, z, w, h, d, mat, solid = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      scene.add(mesh);
+      mapGroup.add(mesh);
 
-      colliders.push({
-        minX: x - w / 2,
-        maxX: x + w / 2,
-        minY: y - h / 2,
-        maxY: y + h / 2,
-        minZ: z - d / 2,
-        maxZ: z + d / 2
-      });
+      if (solid) {
+        colliders.push({
+          minX: x - w / 2,
+          maxX: x + w / 2,
+          minY: y - h / 2,
+          maxY: y + h / 2,
+          minZ: z - d / 2,
+          maxZ: z + d / 2
+        });
+      }
       return mesh;
     }
 
-    // 4. CS2 스타일 맵 레이아웃 (외벽 + 미드 통로 + 엄폐 박스/플랫폼)
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    function addCylinder(x, y, z, rTop, rBot, h, segs, mat, solid = true) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mapGroup.add(mesh);
 
-    // 외벽 (4면)
-    addBox(0, 3, -34, 68, 6, 1.5, wallMat);
-    addBox(0, 3,  34, 68, 6, 1.5, wallMat);
-    addBox(-34, 3, 0, 1.5, 6, 68, wallMat);
-    addBox( 34, 3, 0, 1.5, 6, 68, wallMat);
+      if (solid) {
+        const r = Math.max(rTop, rBot);
+        colliders.push({
+          minX: x - r,
+          maxX: x + r,
+          minY: y - h / 2,
+          maxY: y + h / 2,
+          minZ: z - r,
+          maxZ: z + r
+        });
+      }
+      return mesh;
+    }
 
-    // 중앙 미드 양옆 큰 구조물 (롱/숏 길 형성)
-    addBox(-11, 2.5, 0, 7, 5, 16, wallMat);
-    addBox( 11, 2.5, 0, 7, 5, 16, wallMat);
+    // 복합 조형물 1: 아치형 게이트웨이 (지나갈 수 있는 통로 + 상단 빔)
+    function buildArchway(x, z, width, height, depth, wallMat, trimMat, rotateY = 0) {
+      const pillarW = 1.4;
+      const openingW = width - pillarW * 2;
+      const topH = 1.5;
+      const pillarH = height - topH;
 
-    // 양 진영 방어 벽/기둥
-    addBox(-14, 2, 18, 9, 4, 1.5, wallMat);
-    addBox( 14, 2, 18, 9, 4, 1.5, wallMat);
-    addBox(-14, 2, -18, 9, 4, 1.5, wallMat);
-    addBox( 14, 2, -18, 9, 4, 1.5, wallMat);
+      const cos = Math.cos(rotateY);
+      const sin = Math.sin(rotateY);
+      const placeLocal = (lx, ly, lz, w, h, d, mat, solid = true) => {
+        const wx = x + lx * cos - lz * sin;
+        const wz = z + lx * sin + lz * cos;
+        const boxW = Math.abs(cos) > 0.5 ? w : d;
+        const boxD = Math.abs(cos) > 0.5 ? d : w;
+        addBox(wx, ly, wz, boxW, h, boxD, mat, solid);
+      };
 
-    // 전술 엄폐 박스 (크레이트 & 콘크리트 블록)
-    addBox(0, 0.9, 0, 2.2, 1.8, 2.2, crateMat);       // 미드 중앙 크레이트
-    addBox(-4.5, 0.7, 9, 2.4, 1.4, 1.6, coverMat);   // CT 측 로우 엄폐
-    addBox( 4.5, 0.7, 9, 2.4, 1.4, 1.6, coverMat);
-    addBox(-4.5, 0.7, -9, 2.4, 1.4, 1.6, coverMat);  // T 측 로우 엄폐
-    addBox( 4.5, 0.7, -9, 2.4, 1.4, 1.6, coverMat);
+      const offset = openingW / 2 + pillarW / 2;
+      placeLocal(-offset, pillarH / 2, 0, pillarW, pillarH, depth, wallMat, true);
+      placeLocal( offset, pillarH / 2, 0, pillarW, pillarH, depth, wallMat, true);
+      placeLocal(0, pillarH + topH / 2, 0, width, topH, depth, wallMat, true);
+      // 장식 몰딩 띠
+      placeLocal(0, pillarH + 0.15, 0, width + 0.3, 0.3, depth + 0.3, trimMat, false);
+    }
 
-    // 점프해서 올라갈 수 있는 2단 박스
-    addBox(-22, 0.75, 4, 2.6, 1.5, 2.6, crateMat);
-    addBox(-22, 2.1, 4, 1.6, 1.2, 1.6, crateMat);
+    // 복합 조형물 2: 걸어 올라갈 수 있는 계단
+    function buildStairs(startX, startZ, dirX, dirZ, width, totalHeight, totalLength, steps, mat) {
+      const stepH = totalHeight / steps;
+      const stepL = totalLength / steps;
 
-    addBox(22, 0.75, -4, 2.6, 1.5, 2.6, crateMat);
-    addBox(22, 2.1, -4, 1.6, 1.2, 1.6, crateMat);
+      for (let i = 0; i < steps; i++) {
+        const h = stepH * (i + 1);
+        const dist = stepL * (i + 0.5);
+        const cx = startX + dirX * dist;
+        const cz = startZ + dirZ * dist;
+        const w = dirX !== 0 ? stepL : width;
+        const d = dirZ !== 0 ? stepL : width;
+        addBox(cx, h / 2, cz, w, h, d, mat, true);
+      }
+    }
 
-    // 5. 포인터 락 & 입력 상태
+    // 복합 조형물 3: 클래식 사막 가로등
+    function buildStreetLamp(x, z) {
+      addCylinder(x, 0.25, z, 0.24, 0.32, 0.5, 8, materials.steelDark, true);
+      addCylinder(x, 2.4, z, 0.08, 0.11, 4.2, 8, materials.steelDark, false);
+      addBox(x, 4.65, z, 0.42, 0.45, 0.42, materials.steelDark, false);
+      addBox(x, 4.62, z, 0.32, 0.32, 0.32, materials.warmLamp, false);
+    }
+
+    // 복합 조형물 4: 테라코타 화분 & 관목
+    function buildPlanter(x, z) {
+      addCylinder(x, 0.35, z, 0.55, 0.4, 0.7, 10, materials.terracotta, true);
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), materials.foliage);
+      bush.position.set(x, 0.95, z);
+      bush.castShadow = true;
+      mapGroup.add(bush);
+    }
+
+    // 복합 조형물 5: 전술 장갑 트럭/APC (중앙 엄폐 조형물)
+    function buildArmoredTruck(x, z) {
+      // 차체 하부
+      addBox(x, 0.85, z, 3.0, 1.1, 6.2, materials.steelDark, true);
+      // 화물 적재함
+      addBox(x, 1.85, z - 0.8, 2.9, 1.2, 4.2, materials.containerBlue, true);
+      // 운전석 캐빈
+      addBox(x, 1.75, z + 2.0, 2.7, 1.1, 1.5, materials.steelLight, true);
+      // 바퀴 6개
+      const wheelOffsets = [-2.0, 0.0, 2.0];
+      for (const wz of wheelOffsets) {
+        for (const side of [-1.48, 1.48]) {
+          const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.55, 0.36, 14),
+            materials.steelDark
+          );
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(x + side, 0.55, z + wz);
+          wheel.castShadow = true;
+          mapGroup.add(wheel);
+        }
+      }
+    }
+
+    // 복합 조형물 6: 화학 드럼통 클러스터
+    function buildBarrelCluster(x, z) {
+      addCylinder(x, 0.55, z, 0.36, 0.36, 1.1, 12, materials.containerRed, true);
+      addCylinder(x + 0.78, 0.55, z + 0.25, 0.36, 0.36, 1.1, 12, materials.containerBlue, true);
+      addCylinder(x + 0.35, 0.55, z - 0.72, 0.36, 0.36, 1.1, 12, materials.hazard, true);
+    }
+
+    // 5. 두 가지 풀 3D 맵 생성 함수
+    const mapConfigs = {
+      mirage: {
+        badge: 'DE_MIRAGE // MID & A-SITE',
+        skyColor: 0x7eb3e6,
+        fogColor: 0xa7cae8,
+        sunColor: 0xfff0d4,
+        sunIntensity: 2.05,
+        spawn: new THREE.Vector3(0, EYE_HEIGHT, 26),
+        build() {
+          // 사막 타일 바닥
+          const ground = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), materials.sandFloor);
+          ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
+          mapGroup.add(ground);
+
+          // 외벽 + 상단 몰딩
+          const wallCoords = [
+            [0, 3.2, -36, 72, 6.4, 1.6],
+            [0, 3.2,  36, 72, 6.4, 1.6],
+            [-36, 3.2, 0, 1.6, 6.4, 72],
+            [ 36, 3.2, 0, 1.6, 6.4, 72]
+          ];
+          for (const [x, y, z, w, h, d] of wallCoords) {
+            addBox(x, y, z, w, h, d, materials.plasterWall, true);
+            addBox(x, y + h / 2 + 0.2, z, w + 0.2, 0.4, d + 0.2, materials.sandTrim, false);
+          }
+
+          // 중앙 미드 양측 사암 건물 블록
+          addBox(-11.5, 2.7, 0, 7.5, 5.4, 17, materials.plasterWall, true);
+          addBox(-11.5, 5.6, 0, 7.9, 0.4, 17.4, materials.sandTrim, false);
+
+          addBox(11.5, 2.7, 0, 7.5, 5.4, 17, materials.plasterWall, true);
+          addBox(11.5, 5.6, 0, 7.9, 0.4, 17.4, materials.sandTrim, false);
+
+          // 미드 롱/숏 입구 아치형 게이트 4개
+          buildArchway(-24, 0, 13, 5.4, 2.2, materials.plasterWall, materials.sandTrim, 0);
+          buildArchway( 24, 0, 13, 5.4, 2.2, materials.plasterWall, materials.sandTrim, 0);
+          buildArchway(0,  14, 15.5, 5.4, 2.0, materials.plasterWall, materials.sandTrim, 0);
+          buildArchway(0, -14, 15.5, 5.4, 2.0, materials.plasterWall, materials.sandTrim, 0);
+
+          // 좌측 A-발코니 고지대 플랫폼 + 올라가는 계단
+          addBox(-24, 1.1, 14, 12, 2.2, 10, materials.plasterWall, true);
+          addBox(-18.2, 2.65, 14, 0.4, 0.9, 10, materials.sandTrim, true); // 난간
+          buildStairs(-24, 23.5, 0, -1, 4.2, 2.2, 4.5, 8, materials.sandTrim);
+
+          // 우측 스나이퍼 테라스 + 계단
+          addBox(24, 1.1, -14, 12, 2.2, 10, materials.plasterWall, true);
+          addBox(18.2, 2.65, -14, 0.4, 0.9, 10, materials.sandTrim, true);
+          buildStairs(24, -23.5, 0, 1, 4.2, 2.2, 4.5, 8, materials.sandTrim);
+
+          // 미드 중앙 장갑 트럭 & 보급 크레이트
+          buildArmoredTruck(0, -1.5);
+          addBox(-3.6, 0.85, 5.5, 1.7, 1.7, 1.7, materials.woodCrate, true);
+          addBox( 3.8, 0.85, -7.2, 1.7, 1.7, 1.7, materials.woodCrate, true);
+          addBox( 5.3, 0.65, -7.2, 1.3, 1.3, 1.3, materials.woodCrate, true);
+
+          // CT/T 스폰 부근 엄폐물 & 2단 크레이트
+          addBox(-6.5, 0.75, 20, 2.8, 1.5, 1.2, materials.sandTrim, true);
+          addBox( 6.5, 0.75, 20, 2.8, 1.5, 1.2, materials.sandTrim, true);
+          addBox(-6.5, 0.75, -20, 2.8, 1.5, 1.2, materials.sandTrim, true);
+          addBox( 6.5, 0.75, -20, 2.8, 1.5, 1.2, materials.sandTrim, true);
+
+          addBox(23, 0.8, 9, 2.2, 1.6, 2.2, materials.woodCrate, true);
+          addBox(23, 2.2, 9, 1.3, 1.2, 1.3, materials.woodCrate, true);
+
+          // 가로등 & 화분 디테일 조형물
+          buildStreetLamp(-7.2, 11.5);
+          buildStreetLamp( 7.2, -11.5);
+          buildStreetLamp(-16.5, -22);
+          buildStreetLamp( 16.5,  22);
+
+          buildPlanter(-7.2, 16.2);
+          buildPlanter( 7.2, 16.2);
+          buildPlanter(-7.2, -16.2);
+          buildPlanter( 7.2, -16.2);
+        }
+      },
+
+      nuke: {
+        badge: 'DE_NUKE // REACTOR YARD',
+        skyColor: 0x5c7fa3,
+        fogColor: 0x7c9ab8,
+        sunColor: 0xeaf4ff,
+        sunIntensity: 1.85,
+        spawn: new THREE.Vector3(0, EYE_HEIGHT, 27),
+        build() {
+          // 산업 콘크리트 바닥
+          const ground = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), materials.concreteFloor);
+          ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
+          mapGroup.add(ground);
+
+          // 외벽 + 경고 스트라이프 하단띠
+          const wallCoords = [
+            [0, 3.5, -36, 72, 7.0, 1.6],
+            [0, 3.5,  36, 72, 7.0, 1.6],
+            [-36, 3.5, 0, 1.6, 7.0, 72],
+            [ 36, 3.5, 0, 1.6, 7.0, 72]
+          ];
+          for (const [x, y, z, w, h, d] of wallCoords) {
+            addBox(x, y, z, w, h, d, materials.facilityWall, true);
+            addBox(x, 0.45, z, w + 0.15, 0.9, d + 0.15, materials.hazard, false);
+          }
+
+          // 중앙 원자로 돔 & 코어 기둥
+          addCylinder(0, 2.2, 0, 4.2, 4.6, 4.4, 20, materials.steelLight, true);
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(4.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+            materials.steelDark
+          );
+          dome.position.set(0, 4.4, 0);
+          dome.castShadow = true;
+          mapGroup.add(dome);
+          // 원자로 발광 링
+          addCylinder(0, 3.6, 0, 4.35, 4.35, 0.35, 20, materials.cyanGlow, false);
+
+          // 대형 화물 컨테이너 4개 (야드 라인 형성)
+          addBox(-13, 1.45,  5, 3.2, 2.9, 8.2, materials.containerBlue, true);
+          addBox(-13, 4.35,  5, 3.2, 2.9, 8.2, materials.containerRed, true); // 2층 적재 컨테이너
+
+          addBox( 13, 1.45, -5, 3.2, 2.9, 8.2, materials.containerRed, true);
+          addBox( 13, 1.45,  7, 3.2, 2.9, 7.5, materials.containerBlue, true);
+
+          // 2층 철골 캣워크 브릿지 + 양쪽 계단
+          addBox(-24, 2.4, 0, 7.5, 0.45, 20, materials.steelDark, true);
+          addBox(-20.4, 3.1, 0, 0.25, 1.0, 20, materials.hazard, true); // 안전 난간
+          buildStairs(-24, 15.5, 0, -1, 4.0, 2.4, 5.5, 9, materials.steelLight);
+          buildStairs(-24, -15.5, 0, 1, 4.0, 2.4, 5.5, 9, materials.steelLight);
+
+          // 우측 감시 초소 플랫폼 + 계단
+          addBox(24, 1.8, 12, 8, 0.45, 10, materials.steelDark, true);
+          addCylinder(21, 0.9, 8, 0.35, 0.35, 1.8, 10, materials.steelLight, true);
+          addCylinder(21, 0.9, 16, 0.35, 0.35, 1.8, 10, materials.steelLight, true);
+          buildStairs(24, 21.5, 0, -1, 3.8, 1.8, 4.5, 7, materials.steelLight);
+
+          // 경고 바리케이드 & 화학 드럼통 클러스터
+          addBox(-5.5, 0.6, 13, 3.2, 1.2, 0.8, materials.hazard, true);
+          addBox( 5.5, 0.6, 13, 3.2, 1.2, 0.8, materials.hazard, true);
+          addBox(-5.5, 0.6, -13, 3.2, 1.2, 0.8, materials.hazard, true);
+          addBox( 5.5, 0.6, -13, 3.2, 1.2, 0.8, materials.hazard, true);
+
+          buildBarrelCluster(-7.2, -3.5);
+          buildBarrelCluster( 7.5,  3.2);
+          buildBarrelCluster( 19.5, -16);
+          buildBarrelCluster(-18.5,  18);
+
+          // 상단 배관 파이프 (분위기용 조형물)
+          const pipe1 = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.32, 70, 12),
+            materials.steelLight
+          );
+          pipe1.rotation.z = Math.PI / 2;
+          pipe1.position.set(0, 6.2, -18);
+          mapGroup.add(pipe1);
+
+          const pipe2 = pipe1.clone();
+          pipe2.position.set(0, 6.2, 18);
+          mapGroup.add(pipe2);
+        }
+      }
+    };
+
+    let selectedMapKey = 'mirage';
+    const mapBadge = document.getElementById('map-badge');
+
+    function loadMap(key) {
+      selectedMapKey = key;
+      const cfg = mapConfigs[key];
+      clearMap();
+
+      scene.background = new THREE.Color(cfg.skyColor);
+      scene.fog = new THREE.FogExp2(cfg.fogColor, 0.0105);
+      dirLight.color.setHex(cfg.sunColor);
+      dirLight.intensity = cfg.sunIntensity;
+
+      cfg.build();
+
+      camera.position.copy(cfg.spawn);
+      camera.rotation.set(0, 0, 0);
+      velocityY = 0;
+      isGrounded = true;
+      mapBadge.textContent = cfg.badge;
+    }
+
+    // 6. UI 이벤트 (맵 선택 카드 & 포인터 락)
+    const mapCards = document.querySelectorAll('.map-card');
+    mapCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        mapCards.forEach((c) => c.classList.remove('selected'));
+        card.classList.add('selected');
+        const mapKey = card.dataset.map;
+        if (mapKey !== selectedMapKey) {
+          loadMap(mapKey);
+        }
+      });
+    });
+
     const controls = new PointerLockControls(camera, document.body);
     const hud = document.getElementById('hud');
     const overlay = document.getElementById('overlay');
@@ -528,8 +1027,10 @@
       if (e.code in keys) keys[e.code] = false;
     });
 
-    // 6. 수평 원기둥-AABB 충돌 해결 및 바닥/박스 위 착지 판정
+    // 7. 계단 자동 오르기를 포함한 충돌 해결
     function resolveHorizontalCollisions(pos) {
+      let stepUpY = 0;
+
       for (const box of colliders) {
         const feetY = pos.y - EYE_HEIGHT;
         const headY = pos.y + 0.15;
@@ -543,16 +1044,26 @@
         const distSq = dx * dx + dz * dz;
 
         if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+          const heightDiff = box.maxY - feetY;
+          // 낮은 계단/단차라면 밀어내지 않고 자연스럽게 올라타기
+          if (isGrounded && heightDiff > 0 && heightDiff <= STEP_HEIGHT) {
+            if (box.maxY > stepUpY) stepUpY = box.maxY;
+            continue;
+          }
+
           const dist = Math.sqrt(distSq);
           if (dist > 0.0001) {
             const overlap = PLAYER_RADIUS - dist;
             pos.x += (dx / dist) * overlap;
             pos.z += (dz / dist) * overlap;
           } else {
-            // 중심이 박스 내부로 깊게 파고든 비상 보정
             pos.z += PLAYER_RADIUS;
           }
         }
+      }
+
+      if (stepUpY > 0) {
+        pos.y = Math.max(pos.y, stepUpY + EYE_HEIGHT);
       }
     }
 
@@ -561,16 +1072,19 @@
       const feetY = pos.y - EYE_HEIGHT;
 
       for (const box of colliders) {
-        const withinX = pos.x + PLAYER_RADIUS * 0.75 > box.minX && pos.x - PLAYER_RADIUS * 0.75 < box.maxX;
-        const withinZ = pos.z + PLAYER_RADIUS * 0.75 > box.minZ && pos.z - PLAYER_RADIUS * 0.75 < box.maxZ;
-        if (withinX && withinZ && box.maxY <= feetY + 0.12 && box.maxY > supportY) {
+        const withinX = pos.x + PLAYER_RADIUS * 0.78 > box.minX && pos.x - PLAYER_RADIUS * 0.78 < box.maxX;
+        const withinZ = pos.z + PLAYER_RADIUS * 0.78 > box.minZ && pos.z - PLAYER_RADIUS * 0.78 < box.maxZ;
+        if (withinX && withinZ && box.maxY <= feetY + 0.15 && box.maxY > supportY) {
           supportY = box.maxY;
         }
       }
       return supportY;
     }
 
-    // 7. 메인 루프
+    // 초기 맵 로드
+    loadMap('mirage');
+
+    // 8. 메인 루프
     const forwardVec = new THREE.Vector3();
     const rightVec = new THREE.Vector3();
     const moveDir = new THREE.Vector3();
@@ -603,7 +1117,6 @@
         camera.position.z += moveDir.z * speed * dt;
         resolveHorizontalCollisions(camera.position);
 
-        // 중력 및 상단 면 착지
         velocityY -= GRAVITY * dt;
         camera.position.y += velocityY * dt;
 
