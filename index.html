@@ -1,1 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2 Web Prototype - Step 1</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
 
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14181f;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f3f5f8;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* CS2 스타일 HUD 오버레이 */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    #hud.active {
+      display: block;
+    }
+
+    /* 상단 스코어 & 타이머 */
+    .top-bar {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 19, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .team-ct { color: #68a8ff; }
+    .team-t  { color: #f2b84b; }
+    .score-num { font-size: 20px; padding: 0 6px; }
+    .timer-box {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 3px 10px;
+      border-radius: 3px;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 중앙 크로스헤어 */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+    }
+
+    .ch-line {
+      position: absolute;
+      background: rgba(90, 255, 130, 0.92);
+      box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+    }
+
+    .ch-top    { width: 2px; height: 7px; top: 0; left: 11px; }
+    .ch-bottom { width: 2px; height: 7px; bottom: 0; left: 11px; }
+    .ch-left   { width: 7px; height: 2px; left: 0; top: 11px; }
+    .ch-right  { width: 7px; height: 2px; right: 0; top: 11px; }
+    .ch-dot    {
+      width: 2px; height: 2px;
+      top: 11px; left: 11px;
+      background: rgba(90, 255, 130, 0.95);
+    }
+
+    /* 하단 체력 / 방어구 / 탄약 */
+    .bottom-hud {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .vit-panel {
+      display: flex;
+      gap: 14px;
+      background: rgba(15, 19, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 16px;
+      border-radius: 4px;
+    }
+
+    .stat-block .label {
+      font-size: 11px;
+      color: #9aa6b8;
+      text-transform: uppercase;
+    }
+
+    .stat-block .value {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .hp-val { color: #69f08a; }
+    .ar-val { color: #78b7ff; }
+
+    .ammo-panel {
+      background: rgba(15, 19, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 18px;
+      border-radius: 4px;
+      text-align: right;
+    }
+
+    .weapon-name {
+      font-size: 12px;
+      color: #f2b84b;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .ammo-nums {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ammo-reserve {
+      font-size: 16px;
+      color: #9aa6b8;
+    }
+
+    /* 시작 / 일시정지 오버레이 */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 13, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 20;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    #overlay h1 {
+      font-size: 36px;
+      letter-spacing: 1px;
+      color: #f5c25b;
+    }
+
+    #overlay p {
+      max-width: 520px;
+      color: #c5d0e0;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .key-hints {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #dce5f2;
+    }
+
+    .key-hints span {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+
+    #start-btn {
+      margin-top: 6px;
+      padding: 12px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #11151c;
+      background: #f5c25b;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    #start-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    #debug-pos {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="top-bar">
+      <span class="team-ct">CT</span>
+      <span id="score-ct" class="score-num team-ct">0</span>
+      <div id="round-timer" class="timer-box">01:55</div>
+      <span id="score-t" class="score-num team-t">0</span>
+      <span class="team-t">T</span>
+    </div>
+
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <div class="bottom-hud">
+      <div class="vit-panel">
+        <div class="stat-block">
+          <div class="label">Health</div>
+          <div id="hp-val" class="value hp-val">100</div>
+        </div>
+        <div class="stat-block">
+          <div class="label">Armor</div>
+          <div id="ar-val" class="value ar-val">100</div>
+        </div>
+      </div>
+
+      <div class="ammo-panel">
+        <div class="weapon-name">AK-47 (STEP 1)</div>
+        <div class="ammo-nums">
+          <span id="ammo-cur">30</span>
+          <span id="ammo-res" class="ammo-reserve">/ 90</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="debug-pos">POS: 0.0, 0.0, 0.0</div>
+
+  <div id="overlay">
+    <h1>CS2 WEB PROTOTYPE</h1>
+    <p>
+      Step 1: 3D 사막/미드 스타일 전장, 1인칭 포인터 락 이동 및 충돌 처리, 기본 HUD가 구성된 상태야.
+      화면을 클릭하면 마우스 시점이 잠기고 바로 돌아다닐 수 있어.
+    </p>
+    <div class="key-hints">
+      <span><b>W A S D</b> 이동</span>
+      <span><b>SHIFT</b> 걷기</span>
+      <span><b>SPACE</b> 점프</span>
+      <span><b>마우스</b> 시점 조준</span>
+      <span><b>ESC</b> 메뉴</span>
+    </div>
+    <button id="start-btn" type="button">전장 입장하기</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+    // 1. 렌더러, 씬, 카메라 초기화
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x88b4dc);
+    scene.fog = new THREE.FogExp2(0x9fc2de, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      250
+    );
+
+    const EYE_HEIGHT = 1.72;
+    const PLAYER_RADIUS = 0.55;
+    const GRAVITY = 24.0;
+    const JUMP_SPEED = 8.4;
+    const RUN_SPEED = 7.6;
+    const WALK_SPEED = 4.2;
+
+    const playerStartPos = new THREE.Vector3(0, EYE_HEIGHT, 24);
+    camera.position.copy(playerStartPos);
+
+    // 2. 조명 설정 (CS2 낮 전장 느낌)
+    const hemiLight = new THREE.HemisphereLight(0xdbeeff, 0x8c7355, 0.85);
+    hemiLight.position.set(0, 40, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff2d6, 1.8);
+    dirLight.position.set(26, 38, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 120;
+    const d = 42;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // 3. 프로시저럴 텍스처 생성기 (외부 에셋 없이 깃허브 단독 구동용)
+    function createGridTexture(baseHex, lineHex, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // 미세 노이즈
+      for (let i = 0; i < 900; i++) {
+        const x = (i * 73) % 256;
+        const y = (i * 137) % 256;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      ctx.strokeStyle = lineHex;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, 253, 253);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 128);
+      ctx.lineTo(256, 128);
+      ctx.moveTo(128, 0);
+      ctx.lineTo(128, 256);
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const floorTex = createGridTexture('#c9ae82', '#9e8258', 18, 18);
+    const wallTex = createGridTexture('#d8c6a5', '#8c785c', 2, 1);
+    const crateTex = createGridTexture('#b57c46', '#5e3b1c', 1, 1);
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex,
+      roughness: 0.78,
+      metalness: 0.05
+    });
+    const crateMat = new THREE.MeshStandardMaterial({
+      map: crateTex,
+      roughness: 0.7,
+      metalness: 0.1
+    });
+    const coverMat = new THREE.MeshStandardMaterial({
+      color: 0x566270,
+      roughness: 0.6,
+      metalness: 0.25
+    });
+
+    // 충돌 AABB 목록 저장
+    const colliders = [];
+
+    function addBox(x, y, z, w, h, d, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      colliders.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minY: y - h / 2,
+        maxY: y + h / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2
+      });
+      return mesh;
+    }
+
+    // 4. CS2 스타일 맵 레이아웃 (외벽 + 미드 통로 + 엄폐 박스/플랫폼)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // 외벽 (4면)
+    addBox(0, 3, -34, 68, 6, 1.5, wallMat);
+    addBox(0, 3,  34, 68, 6, 1.5, wallMat);
+    addBox(-34, 3, 0, 1.5, 6, 68, wallMat);
+    addBox( 34, 3, 0, 1.5, 6, 68, wallMat);
+
+    // 중앙 미드 양옆 큰 구조물 (롱/숏 길 형성)
+    addBox(-11, 2.5, 0, 7, 5, 16, wallMat);
+    addBox( 11, 2.5, 0, 7, 5, 16, wallMat);
+
+    // 양 진영 방어 벽/기둥
+    addBox(-14, 2, 18, 9, 4, 1.5, wallMat);
+    addBox( 14, 2, 18, 9, 4, 1.5, wallMat);
+    addBox(-14, 2, -18, 9, 4, 1.5, wallMat);
+    addBox( 14, 2, -18, 9, 4, 1.5, wallMat);
+
+    // 전술 엄폐 박스 (크레이트 & 콘크리트 블록)
+    addBox(0, 0.9, 0, 2.2, 1.8, 2.2, crateMat);       // 미드 중앙 크레이트
+    addBox(-4.5, 0.7, 9, 2.4, 1.4, 1.6, coverMat);   // CT 측 로우 엄폐
+    addBox( 4.5, 0.7, 9, 2.4, 1.4, 1.6, coverMat);
+    addBox(-4.5, 0.7, -9, 2.4, 1.4, 1.6, coverMat);  // T 측 로우 엄폐
+    addBox( 4.5, 0.7, -9, 2.4, 1.4, 1.6, coverMat);
+
+    // 점프해서 올라갈 수 있는 2단 박스
+    addBox(-22, 0.75, 4, 2.6, 1.5, 2.6, crateMat);
+    addBox(-22, 2.1, 4, 1.6, 1.2, 1.6, crateMat);
+
+    addBox(22, 0.75, -4, 2.6, 1.5, 2.6, crateMat);
+    addBox(22, 2.1, -4, 1.6, 1.2, 1.6, crateMat);
+
+    // 5. 포인터 락 & 입력 상태
+    const controls = new PointerLockControls(camera, document.body);
+    const hud = document.getElementById('hud');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start-btn');
+    const debugPos = document.getElementById('debug-pos');
+
+    startBtn.addEventListener('click', () => {
+      controls.lock();
+    });
+
+    canvas.addEventListener('click', () => {
+      if (!controls.isLocked) {
+        controls.lock();
+      }
+    });
+
+    controls.addEventListener('lock', () => {
+      overlay.classList.add('hidden');
+      hud.classList.add('active');
+    });
+
+    controls.addEventListener('unlock', () => {
+      overlay.classList.remove('hidden');
+      hud.classList.remove('active');
+    });
+
+    const keys = {
+      KeyW: false,
+      KeyA: false,
+      KeyS: false,
+      KeyD: false,
+      ShiftLeft: false,
+      ShiftRight: false
+    };
+
+    let velocityY = 0;
+    let isGrounded = true;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code in keys) keys[e.code] = true;
+      if (e.code === 'Space' && isGrounded && controls.isLocked) {
+        velocityY = JUMP_SPEED;
+        isGrounded = false;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code in keys) keys[e.code] = false;
+    });
+
+    // 6. 수평 원기둥-AABB 충돌 해결 및 바닥/박스 위 착지 판정
+    function resolveHorizontalCollisions(pos) {
+      for (const box of colliders) {
+        const feetY = pos.y - EYE_HEIGHT;
+        const headY = pos.y + 0.15;
+        if (headY <= box.minY || feetY >= box.maxY) continue;
+
+        const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+
+        const dx = pos.x - closestX;
+        const dz = pos.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+
+        if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = PLAYER_RADIUS - dist;
+            pos.x += (dx / dist) * overlap;
+            pos.z += (dz / dist) * overlap;
+          } else {
+            // 중심이 박스 내부로 깊게 파고든 비상 보정
+            pos.z += PLAYER_RADIUS;
+          }
+        }
+      }
+    }
+
+    function getSupportHeight(pos) {
+      let supportY = 0;
+      const feetY = pos.y - EYE_HEIGHT;
+
+      for (const box of colliders) {
+        const withinX = pos.x + PLAYER_RADIUS * 0.75 > box.minX && pos.x - PLAYER_RADIUS * 0.75 < box.maxX;
+        const withinZ = pos.z + PLAYER_RADIUS * 0.75 > box.minZ && pos.z - PLAYER_RADIUS * 0.75 < box.maxZ;
+        if (withinX && withinZ && box.maxY <= feetY + 0.12 && box.maxY > supportY) {
+          supportY = box.maxY;
+        }
+      }
+      return supportY;
+    }
+
+    // 7. 메인 루프
+    const forwardVec = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
+    const moveDir = new THREE.Vector3();
+    let prevTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      if (controls.isLocked) {
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() > 0) forwardVec.normalize();
+
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+        moveDir.set(0, 0, 0);
+        if (keys.KeyW) moveDir.add(forwardVec);
+        if (keys.KeyS) moveDir.sub(forwardVec);
+        if (keys.KeyD) moveDir.add(rightVec);
+        if (keys.KeyA) moveDir.sub(rightVec);
+        if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+        const isWalking = keys.ShiftLeft || keys.ShiftRight;
+        const speed = isWalking ? WALK_SPEED : RUN_SPEED;
+
+        camera.position.x += moveDir.x * speed * dt;
+        camera.position.z += moveDir.z * speed * dt;
+        resolveHorizontalCollisions(camera.position);
+
+        // 중력 및 상단 면 착지
+        velocityY -= GRAVITY * dt;
+        camera.position.y += velocityY * dt;
+
+        const floorY = getSupportHeight(camera.position);
+        const targetEyeY = floorY + EYE_HEIGHT;
+
+        if (camera.position.y <= targetEyeY) {
+          camera.position.y = targetEyeY;
+          velocityY = 0;
+          isGrounded = true;
+        } else {
+          isGrounded = false;
+        }
+      }
+
+      debugPos.textContent =
+        `POS: ${camera.position.x.toFixed(1)}, ${(camera.position.y - EYE_HEIGHT).toFixed(1)}, ${camera.position.z.toFixed(1)}`;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
