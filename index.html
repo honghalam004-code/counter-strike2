@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS2 Web Prototype - High Quality Balisong & Maps</title>
+  <title>CS2 Web Prototype - Realistic Balisong & Physics</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * {
@@ -101,8 +101,6 @@
       cursor: pointer;
       transition: all 0.2s ease;
       text-align: left;
-      position: relative;
-      overflow: hidden;
     }
 
     .map-card:hover {
@@ -125,13 +123,8 @@
       text-transform: uppercase;
     }
 
-    .map-card:nth-child(2) .map-tag {
-      color: #e06c53;
-    }
-
-    .map-card:nth-child(3) .map-tag {
-      color: #56b6c2;
-    }
+    .map-card:nth-child(2) .map-tag { color: #e06c53; }
+    .map-card:nth-child(3) .map-tag { color: #56b6c2; }
 
     .map-name {
       font-size: 16px;
@@ -165,11 +158,7 @@
     }
 
     /* 버튼 */
-    .btn-row {
-      display: flex;
-      gap: 14px;
-    }
-
+    .btn-row { display: flex; gap: 14px; }
     .btn {
       padding: 14px 32px;
       font-size: 14px;
@@ -186,21 +175,14 @@
       color: #111317;
       box-shadow: 0 4px 16px rgba(245, 185, 33, 0.3);
     }
-
-    .btn-primary:hover {
-      background: #ffd04d;
-      transform: translateY(-1px);
-    }
+    .btn-primary:hover { background: #ffd04d; transform: translateY(-1px); }
 
     .btn-secondary {
       background: #232833;
       color: #e6e8eb;
       border: 1px solid #3a4252;
     }
-
-    .btn-secondary:hover {
-      background: #2f3645;
-    }
+    .btn-secondary:hover { background: #2f3645; }
 
     /* ==================== 설정 모달 ==================== */
     #settings-modal {
@@ -213,10 +195,7 @@
       align-items: center;
       justify-content: center;
     }
-
-    #settings-modal.open {
-      display: flex;
-    }
+    #settings-modal.open { display: flex; }
 
     .modal-box {
       background: #161a22;
@@ -236,10 +215,7 @@
       padding-bottom: 10px;
     }
 
-    .setting-item {
-      margin-bottom: 16px;
-    }
-
+    .setting-item { margin-bottom: 16px; }
     .setting-label {
       display: flex;
       justify-content: space-between;
@@ -247,31 +223,13 @@
       margin-bottom: 6px;
       color: #cbd2df;
     }
+    input[type="range"] { width: 100%; accent-color: #f5b921; cursor: pointer; }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: #f5b921;
-      cursor: pointer;
-    }
-
-    .color-options {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-    }
-
+    .color-options { display: flex; gap: 8px; margin-top: 6px; }
     .color-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      cursor: pointer;
-      border: 2px solid transparent;
+      width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
     }
-
-    .color-dot.active {
-      border-color: #ffffff;
-      transform: scale(1.1);
-    }
+    .color-dot.active { border-color: #ffffff; transform: scale(1.1); }
 
     /* ==================== 인게임 HUD ==================== */
     #hud {
@@ -281,10 +239,7 @@
       pointer-events: none;
       display: none;
     }
-
-    #hud.active {
-      display: block;
-    }
+    #hud.active { display: block; }
 
     #minimap-wrap {
       position: absolute;
@@ -298,11 +253,7 @@
       overflow: hidden;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
-
-    #minimap-canvas {
-      width: 100%;
-      height: 100%;
-    }
+    #minimap-canvas { width: 100%; height: 100%; }
 
     #map-info-hud {
       position: absolute;
@@ -311,7 +262,6 @@
       width: 186px;
       text-align: center;
     }
-
     #map-title-hud {
       font-size: 12px;
       font-weight: 900;
@@ -319,7 +269,6 @@
       color: #f5b921;
       text-shadow: 0 1px 4px #000;
     }
-
     #callout-hud {
       font-size: 11px;
       font-weight: 700;
@@ -328,7 +277,6 @@
       text-shadow: 0 1px 4px #000;
     }
 
-    /* 십자선 */
     #crosshair {
       position: absolute;
       top: 50%;
@@ -337,19 +285,12 @@
       width: 24px;
       height: 24px;
     }
-
-    .ch-line {
-      position: absolute;
-      background: #00ff66;
-      box-shadow: 0 0 2px #000;
-    }
-
+    .ch-line { position: absolute; background: #00ff66; box-shadow: 0 0 2px #000; }
     .ch-top { width: 2px; height: 6px; left: 11px; top: 2px; }
     .ch-bot { width: 2px; height: 6px; left: 11px; bottom: 2px; }
     .ch-left { width: 6px; height: 2px; top: 11px; left: 2px; }
     .ch-right { width: 6px; height: 2px; top: 11px; right: 2px; }
 
-    /* 하단 HUD */
     #status-hud {
       position: absolute;
       bottom: 24px;
@@ -361,13 +302,7 @@
       color: #ffffff;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
     }
-
-    #status-hud span {
-      font-size: 12px;
-      color: #9aa3b2;
-      margin-right: 6px;
-      font-weight: 700;
-    }
+    #status-hud span { font-size: 12px; color: #9aa3b2; margin-right: 6px; font-weight: 700; }
 
     #weapon-hud {
       position: absolute;
@@ -377,23 +312,9 @@
       font-weight: 800;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
     }
-
-    .weapon-slot {
-      font-size: 12px;
-      color: #7d8796;
-      margin-bottom: 5px;
-    }
-
-    .weapon-slot.active {
-      font-size: 16px;
-      color: #f5b921;
-    }
-
-    .skin-sub {
-      font-size: 11px;
-      color: #ff4d8d;
-      letter-spacing: 0.5px;
-    }
+    .weapon-slot { font-size: 12px; color: #7d8796; margin-bottom: 5px; }
+    .weapon-slot.active { font-size: 16px; color: #f5b921; }
+    .skin-sub { font-size: 11px; color: #ff4d8d; letter-spacing: 0.5px; }
   </style>
 </head>
 <body>
@@ -405,7 +326,7 @@
     <div class="brand-badge">SOURCE 2 WEB ENGINE PROTOTYPE</div>
     <div class="title">CS2 <span>WEB</span> PROTOTYPE</div>
     <div class="subtitle">
-      1인칭 전술 장갑 뷰모델 + 고퀄리티 발리송(Butterfly Knife | Fade) 스왑 및 F키 연속 트릭 회전, 계단 경사 스무딩 물리, 초디테일 3종 전장(DE_MIRAGE / DE_INFERNO / DE_DUST2)과 콜아웃 레이더가 탑재되었습니다.
+      실제 발리송(Butterfly Knife | Fade) 플립 구조 및 전용 모션 개선, 부드러운 계단 경사 스무딩과 앉기(Ctrl) 보간 물리, 초디테일 3종 전장(DE_MIRAGE / DE_INFERNO / DE_DUST2)이 통합되었습니다.
     </div>
 
     <div class="map-grid">
@@ -430,13 +351,13 @@
       <div class="key-badge">WASD 이동 / Space 점프 / Shift 걷기 / Ctrl 앉기</div>
       <div class="key-badge">3번 / 휠 무기 스왑 (발리송 오픈)</div>
       <div class="key-badge">좌클릭 베기 / 우클릭 찌르기</div>
-      <div class="key-badge">F 자세히 보기 (홀드 시 연속 트릭)</div>
+      <div class="key-badge">F 자세히 보기 (홀드 시 연속 플립)</div>
       <div class="key-badge">ESC 메뉴 / 설정</div>
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-primary" id="btn-play">전장 입장하기</button>
-      <button class="btn btn-secondary" id="btn-open-settings">설정 (감도 / FOV / 십자선)</button>
+      <button class="btn btn-primary" id="btn-play" tabindex="-1">전장 입장하기</button>
+      <button class="btn btn-secondary" id="btn-open-settings" tabindex="-1">설정 (감도 / FOV / 십자선)</button>
     </div>
   </div>
 
@@ -499,7 +420,7 @@
 
 <script>
 // ============================================================================
-// 1. 전역 설정 및 Web Audio API 절차적 사운드 합성 엔진
+// 1. 전역 설정 및 Web Audio API 사운드 합성 엔진
 // ============================================================================
 const settings = {
   sensitivity: 1.2,
@@ -519,20 +440,18 @@ function playSound(type) {
   const now = audioCtx.currentTime;
 
   if (type === 'knife_click') {
-    // 버터플라이 나이프 피벗 부딪히는 날카로운 금속 찰칵음
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(2600 + Math.random() * 400, now);
-    osc.frequency.exponentialRampToValueAtTime(580, now + 0.042);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.frequency.setValueAtTime(2700 + Math.random() * 350, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.038);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
-    osc.stop(now + 0.045);
+    osc.stop(now + 0.04);
   } else if (type === 'knife_slash') {
-    // 칼 휘두르는 바람 가르는 소리
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
@@ -545,7 +464,6 @@ function playSound(type) {
     osc.start(now);
     osc.stop(now + 0.15);
   } else if (type === 'knife_hit_wall') {
-    // 벽 긁는 금속 타격음
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sawtooth';
@@ -558,14 +476,13 @@ function playSound(type) {
     osc.start(now);
     osc.stop(now + 0.095);
   } else if (type === 'footstep') {
-    // 발소리 (모래/석재)
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
     const baseFreq = currentMapKey === 'inferno' ? 145 : 105;
     osc.frequency.setValueAtTime(baseFreq + Math.random() * 20, now);
     osc.frequency.exponentialRampToValueAtTime(42, now + 0.06);
-    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -598,7 +515,7 @@ window.addEventListener('resize', () => {
 });
 
 // ============================================================================
-// 3. 고해상도 절차적 텍스처 + 범프 맵(BumpMap) 생성기
+// 3. 절차적 텍스처 라이브러리
 // ============================================================================
 function createSurfaceTextures(baseHex, darkHex, lightHex, style = 'sand', repeatX = 1, repeatY = 1) {
   const c = document.createElement('canvas');
@@ -609,7 +526,6 @@ function createSurfaceTextures(baseHex, darkHex, lightHex, style = 'sand', repea
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, 512, 512);
 
-  // 미세 입자 노이즈
   for (let i = 0; i < 4500; i++) {
     ctx.fillStyle = Math.random() > 0.5 ? darkHex : lightHex;
     ctx.globalAlpha = Math.random() * 0.14;
@@ -622,16 +538,10 @@ function createSurfaceTextures(baseHex, darkHex, lightHex, style = 'sand', repea
 
   if (style === 'brick') {
     for (let y = 0; y < 512; y += 64) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(512, y);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
       const offset = (y / 64) % 2 === 0 ? 0 : 64;
       for (let x = offset; x < 512; x += 128) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 64);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 64); ctx.stroke();
       }
     }
   } else if (style === 'tile') {
@@ -700,18 +610,16 @@ const matLib = {
   }),
   water: new THREE.MeshPhysicalMaterial({
     color: 0x2494c7, roughness: 0.12, metalness: 0.1, clearcoat: 0.9
-  }),
-  darkIron: new THREE.MeshStandardMaterial({
-    color: 0x22252a, roughness: 0.4, metalness: 0.85
   })
 };
 
 // ============================================================================
-// 4. 초디테일 맵 빌더 & 충돌체/계단/콜아웃 시스템
+// 4. 맵 빌더 & 매끄러운 계단(경사면 물리 + 시각 단차 분리) 시스템
 // ============================================================================
 let mapGroup = new THREE.Group();
 scene.add(mapGroup);
 let colliders = [];
+let ramps = []; // 부드러운 경사면 높이 판정 배열
 let minimapShapes = [];
 let mapCallouts = [];
 let raycastMeshes = [];
@@ -721,13 +629,14 @@ function clearMap() {
   mapGroup = new THREE.Group();
   scene.add(mapGroup);
   colliders = [];
+  ramps = [];
   minimapShapes = [];
   mapCallouts = [];
   raycastMeshes = [];
 }
 
 function addBox(x, y, z, w, h, d, mat, opts = {}) {
-  const { isStep = false, radar = true, radarColor = null, noCollide = false } = opts;
+  const { radar = true, radarColor = null, noCollide = false } = opts;
   const geo = new THREE.BoxGeometry(w, h, d);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x, y + h / 2, z);
@@ -740,31 +649,49 @@ function addBox(x, y, z, w, h, d, mat, opts = {}) {
     colliders.push({
       minX: x - w / 2, maxX: x + w / 2,
       minY: y, maxY: y + h,
-      minZ: z - d / 2, maxZ: z + d / 2,
-      isStep
+      minZ: z - d / 2, maxZ: z + d / 2
     });
   }
 
   if (radar && h > 0.5) {
     minimapShapes.push({
       x, z, w, d,
-      color: radarColor || (isStep ? '#788291' : '#b8c2d1')
+      color: radarColor || '#b8c2d1'
     });
   }
   return mesh;
 }
 
-function addStaircase(startX, startY, startZ, dirX, dirZ, steps, width, stepH, stepD, mat) {
+// 시각적으로는 계단 단차를 그리되, 물리적으로는 매끄러운 빗면(Ramp)으로 처리!
+function addSmoothStaircase(startX, startY, startZ, dirX, dirZ, steps, width, totalH, totalLength, mat) {
+  const stepH = totalH / steps;
+  const stepD = totalLength / steps;
+
   for (let i = 0; i < steps; i++) {
     const h = stepH * (i + 1);
-    const x = startX + dirX * stepD * i;
-    const z = startZ + dirZ * stepD * i;
+    const x = startX + dirX * (stepD * i + stepD / 2);
+    const z = startZ + dirZ * (stepD * i + stepD / 2);
+    // 시각용 메쉬만 생성 (noCollide: true)
     addBox(x, startY, z, dirX !== 0 ? stepD : width, h, dirZ !== 0 ? stepD : width, mat, {
-      isStep: true,
-      radar: i % 2 === 0,
+      noCollide: true,
+      radar: i % 3 === 0,
       radarColor: '#6c7585'
     });
   }
+
+  // 계단 전체를 덮는 매끄러운 경사면(Ramp) 물리 영역 등록
+  const endX = startX + dirX * totalLength;
+  const endZ = startZ + dirZ * totalLength;
+  const minX = Math.min(startX, endX) - (dirX === 0 ? width / 2 : 0.2);
+  const maxX = Math.max(startX, endX) + (dirX === 0 ? width / 2 : 0.2);
+  const minZ = Math.min(startZ, endZ) - (dirZ === 0 ? width / 2 : 0.2);
+  const maxZ = Math.max(startZ, endZ) + (dirZ === 0 ? width / 2 : 0.2);
+
+  ramps.push({
+    minX, maxX, minZ, maxZ,
+    startX, startZ, dirX, dirZ,
+    totalLength, startY, totalH
+  });
 }
 
 function addArchway(x, y, z, width, height, depth, alongX, wallMat, trimMat) {
@@ -813,7 +740,6 @@ function buildMap(key) {
   currentMapKey = key;
   document.getElementById('map-title-hud').textContent = 'DE_' + key.toUpperCase();
 
-  // 환경 조명
   const hemi = new THREE.HemisphereLight(0xfff6e5, 0x465060, 0.78);
   mapGroup.add(hemi);
 
@@ -839,36 +765,33 @@ function buildMap(key) {
     floor.receiveShadow = true;
     mapGroup.add(floor);
 
-    // 외벽
     addBox(0, 0, -51, 104, 9, 2, matLib.sandWall);
     addBox(0, 0, 51, 104, 9, 2, matLib.sandWall);
     addBox(-51, 0, 0, 2, 9, 104, matLib.sandWall);
     addBox(51, 0, 0, 2, 9, 104, matLib.sandWall);
 
-    // 1. 중앙 미드 & 탑미드 엄폐물
     addCrateStack(0, 0, 6);
     addBox(-4, 0, -6, 2.4, 1.3, 2.4, matLib.crateWood);
 
-    // 2. 좌측 서쪽 건물 (아파트/언더패스 측) & 계단 테라스
+    // 좌측 서쪽 계단 & 테라스
     addBox(-20, 0, -8, 14, 6.5, 22, matLib.sandWall);
     addBox(-34, 0, 12, 16, 2.4, 24, matLib.sandWall);
-    addStaircase(-25, 0, 12, -1, 0, 8, 6, 0.3, 0.65, matLib.sandTrim);
+    addSmoothStaircase(-20.5, 0, 12, -1, 0, 12, 6, 2.4, 5.5, matLib.sandTrim);
     addArchway(-18, 0, 18, 8, 5.2, 2, true, matLib.sandWall, matLib.sandTrim);
 
-    // 3. 우측 동쪽 건물 (커넥터/정글 & 캣워크 테라스)
+    // 우측 동쪽 계단 & 테라스
     addBox(20, 0, 10, 14, 6.5, 22, matLib.sandWall);
     addBox(34, 0, -14, 16, 2.4, 24, matLib.sandWall);
-    addStaircase(25, 0, -14, 1, 0, 8, 6, 0.3, 0.65, matLib.sandTrim);
+    addSmoothStaircase(20.5, 0, -14, 1, 0, 12, 6, 2.4, 5.5, matLib.sandTrim);
     addArchway(18, 0, -18, 8, 5.2, 2, true, matLib.sandWall, matLib.sandTrim);
 
-    // 4. 북쪽 스나이퍼 윈도우 & 캣워크 연결
+    // 북쪽 스나이퍼 윈도우 & 캣워크 계단
     addBox(0, 0, -34, 28, 3.0, 12, matLib.sandWall);
     addBox(-9, 3.0, -34, 10, 3.5, 12, matLib.sandWall);
     addBox(9, 3.0, -34, 10, 3.5, 12, matLib.sandWall);
     addBox(0, 5.4, -34, 8, 1.2, 12, matLib.sandTrim);
-    addStaircase(-16, 0, -34, 1, 0, 10, 5, 0.3, 0.65, matLib.sandTrim);
+    addSmoothStaircase(-20.5, 0, -34, 1, 0, 14, 5.5, 3.0, 6.5, matLib.sandTrim);
 
-    // 5. 남쪽 T스폰 아치 & 야자수 장식
     addArchway(0, 0, 32, 11, 5.4, 2.2, true, matLib.sandWall, matLib.sandTrim);
     addPalmOrTree(-10, 0, 36, true);
     addPalmOrTree(10, 0, 36, true);
@@ -898,13 +821,11 @@ function buildMap(key) {
     addBox(-51, 0, 0, 2, 9.5, 104, matLib.villaWall);
     addBox(51, 0, 0, 2, 9.5, 104, matLib.villaWall);
 
-    // 1. 중앙 B사이트 분수 광장
     addBox(0, 0, 0, 8.5, 0.75, 8.5, matLib.stoneFloor, { radarColor: '#5c9ec4' });
     addBox(0, 0.75, 0, 7.0, 0.25, 7.0, matLib.water, { radar: false });
     addBox(0, 0.75, 0, 1.6, 2.6, 1.6, matLib.stoneFloor);
     addBox(0, 2.2, 0, 3.4, 0.3, 3.4, matLib.stoneFloor, { radar: false });
 
-    // 2. 대각선 / 우회성 석조 빌라 블록 (지붕 타일 포함)
     const villas = [
       { x: -18, z: -18, w: 16, h: 6.5, d: 18 },
       { x: 18, z: -16, w: 16, h: 6.5, d: 16 },
@@ -916,17 +837,15 @@ function buildMap(key) {
       addBox(v.x, v.h, v.z, v.w + 0.8, 0.6, v.d + 0.8, matLib.roofTile, { radar: false });
     });
 
-    // 3. 좁은 골목(바나나) 엄폐물 & 아치 회랑
     addCrateStack(-6, 0, 18);
     addBox(6, 0, -18, 2.4, 1.4, 2.4, matLib.crateWood);
     addArchway(0, 0, 18, 9, 5.5, 2.2, true, matLib.villaWall, matLib.sandTrim);
     addArchway(0, 0, -18, 9, 5.5, 2.2, true, matLib.villaWall, matLib.sandTrim);
 
-    // 4. 동측 회랑 발코니 램프 계단
+    // 동측 회랑 발코니 램프 계단
     addBox(36, 0, 0, 12, 2.4, 20, matLib.villaWall);
-    addStaircase(29, 0, 0, 1, 0, 8, 5, 0.3, 0.65, matLib.stoneFloor);
+    addSmoothStaircase(24.5, 0, 0, 1, 0, 12, 5.5, 2.4, 5.5, matLib.stoneFloor);
 
-    // 5. 지중해 가로수 장식
     addPalmOrTree(-8, 0, 8, false);
     addPalmOrTree(8, 0, -8, false);
     addPalmOrTree(-10, 0, 34, false);
@@ -955,28 +874,25 @@ function buildMap(key) {
     addBox(-53, 0, 0, 2, 8.5, 108, matLib.sandWall);
     addBox(53, 0, 0, 2, 8.5, 108, matLib.sandWall);
 
-    // 1. 미드 더블 도어 (Mid Double Doors)
     addBox(-11, 0, 4, 14, 6.2, 3.2, matLib.sandWall);
     addBox(11, 0, 4, 14, 6.2, 3.2, matLib.sandWall);
     addBox(0, 4.4, 4, 8, 1.8, 3.4, matLib.sandTrim);
     addBox(-2.2, 0, 4.3, 1.9, 3.8, 0.35, matLib.greenDoor, { radarColor: '#4c7a52' });
     addBox(2.2, 0, 3.7, 1.9, 3.8, 0.35, matLib.greenDoor, { radarColor: '#4c7a52' });
 
-    // 2. 캣워크(숏) 계단 & A사이트 고지대 플랫폼
+    // 캣워크(숏) 매끄러운 계단 & A사이트 고지대
     addBox(26, 0, -22, 26, 2.7, 24, matLib.sandWall);
-    addStaircase(12, 0, -12, 1, 0, 9, 5, 0.3, 0.65, matLib.sandTrim);
+    addSmoothStaircase(7.0, 0, -12, 1, 0, 13, 5.5, 2.7, 6.0, matLib.sandTrim);
     addCrateStack(24, 2.7, -24);
     addBox(30, 2.7, -16, 2.2, 1.4, 2.2, matLib.crateWood);
 
-    // 3. A 롱(Long A) 통로 & 더블 도어 하우스
     addBox(-24, 0, -14, 14, 6.0, 26, matLib.sandWall);
     addArchway(-38, 0, 8, 10, 5.2, 2.5, true, matLib.sandWall, matLib.sandTrim);
     addCrateStack(-12, 0, -26);
 
-    // 4. T 스폰 고지대 언덕
     addBox(0, 0, 38, 36, 1.8, 14, matLib.sandWall);
-    addStaircase(-10, 0, 30, 0, 1, 6, 6, 0.3, 0.65, matLib.sandTrim);
-    addStaircase(10, 0, 30, 0, 1, 6, 6, 0.3, 0.65, matLib.sandTrim);
+    addSmoothStaircase(-10, 0, 27.0, 0, 1, 9, 6.0, 1.8, 4.0, matLib.sandTrim);
+    addSmoothStaircase(10, 0, 27.0, 0, 1, 9, 6.0, 1.8, 4.0, matLib.sandTrim);
 
     addPalmOrTree(-36, 0, -34, true);
     addPalmOrTree(10, 0, 18, true);
@@ -993,12 +909,14 @@ function buildMap(key) {
   }
 
   player.vel.set(0, 0, 0);
+  player.visualY = player.pos.y;
 }
 
 // ============================================================================
-// 5. 고퀄리티 버터플라이 나이프 (Fade) + 1인칭 전술 장갑 손(Gloves & Arms) 뷰모델
+// 5. 실제 발리송(버터플라이 나이프) 구조로 전면 개편된 3D 모델 & 애니메이션
+//    (가위 형태 완전 제거: 두 손잡이가 칼날 좌/우를 딱 감싸 쥐는 병렬 구조!)
 // ============================================================================
-let viewmodelRoot, armGroup, knifeGroup, bladePivot, safeHandlePivot, biteHandlePivot;
+let viewmodelRoot, armGroup, knifeRoot, bladeGroup, heldHandleGroup, freeHandlePivot;
 
 function createHighResFadeTexture() {
   const c = document.createElement('canvas');
@@ -1006,7 +924,6 @@ function createHighResFadeTexture() {
   c.height = 128;
   const ctx = c.getContext('2d');
 
-  // 골드 -> 오렌지 -> 핫핑크 -> 딥퍼플 98% 페이드 그라데이션
   const grad = ctx.createLinearGradient(0, 0, 512, 0);
   grad.addColorStop(0.00, '#ffd426');
   grad.addColorStop(0.26, '#ff7700');
@@ -1016,7 +933,6 @@ function createHighResFadeTexture() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 128);
 
-  // 브러시드 메탈 결
   ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
   for (let y = 0; y < 128; y += 2) {
     ctx.fillRect(0, y, 512, 1);
@@ -1031,69 +947,59 @@ function initViewmodel() {
   if (viewmodelRoot) camera.remove(viewmodelRoot);
   viewmodelRoot = new THREE.Group();
 
-  // 뷰모델 전용 3점 조명 (어두운 그림자 속에서도 페이드 광택 & 장갑 질감 유지)
   const keyLight = new THREE.PointLight(0xffffff, 1.55, 2.5);
-  keyLight.position.set(0.28, 0.38, 0.22);
+  keyLight.position.set(0.25, 0.35, 0.25);
   const rimLight = new THREE.PointLight(0xffcce0, 0.85, 2.2);
   rimLight.position.set(-0.35, 0.1, -0.35);
   const bounceLight = new THREE.PointLight(0xffe8c2, 0.5, 2.0);
   bounceLight.position.set(0.1, -0.4, -0.2);
   viewmodelRoot.add(keyLight, rimLight, bounceLight);
 
-  // ------------------------------------------------------------------------
-  // [PART 1] 1인칭 전술 장갑 & 오른팔 뷰모델 (Tactical Specialist Gloves)
-  // ------------------------------------------------------------------------
+  // [PART 1] 1인칭 전술 장갑 & 오른팔
   armGroup = new THREE.Group();
-  armGroup.position.set(0.28, -0.26, -0.44);
-  armGroup.rotation.set(0.16, -0.32, 0.14);
+  armGroup.position.set(0.26, -0.25, -0.42);
+  armGroup.rotation.set(0.14, -0.28, 0.12);
 
   const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x2b302c, roughness: 0.88 });
   const gloveFabricMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.78 });
   const knuckleGuardMat = new THREE.MeshStandardMaterial({ color: 0x3a3e45, roughness: 0.4, metalness: 0.5 });
   const accentStrapMat = new THREE.MeshStandardMaterial({ color: 0x9e1b24, roughness: 0.5 });
 
-  // 팔뚝 (Forearm)
-  const forearmGeo = new THREE.CylinderGeometry(0.042, 0.054, 0.38, 16);
+  const forearmGeo = new THREE.CylinderGeometry(0.04, 0.052, 0.38, 16);
   forearmGeo.rotateX(Math.PI / 2);
   const forearmMesh = new THREE.Mesh(forearmGeo, sleeveMat);
-  forearmMesh.position.set(0.04, -0.05, 0.24);
+  forearmMesh.position.set(0.045, -0.05, 0.24);
   forearmMesh.rotation.set(-0.22, -0.18, 0);
 
-  // 손목 스트랩 (벨크로 디테일)
-  const strapGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.025, 16);
+  const strapGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.025, 16);
   strapGeo.rotateX(Math.PI / 2);
   const strapMesh = new THREE.Mesh(strapGeo, accentStrapMat);
-  strapMesh.position.set(0.015, -0.02, 0.075);
+  strapMesh.position.set(0.018, -0.02, 0.075);
   strapMesh.rotation.set(-0.15, -0.1, 0);
 
-  // 손바닥/손등 (Palm)
-  const palmGeo = new THREE.BoxGeometry(0.068, 0.036, 0.085);
+  const palmGeo = new THREE.BoxGeometry(0.064, 0.034, 0.082);
   const palmMesh = new THREE.Mesh(palmGeo, gloveFabricMat);
-  palmMesh.position.set(0.005, -0.008, 0.02);
+  palmMesh.position.set(0.008, -0.008, 0.02);
 
-  // 카본 너클 보호대 (Knuckle Armor)
-  const knuckleGeo = new THREE.BoxGeometry(0.072, 0.014, 0.024);
+  const knuckleGeo = new THREE.BoxGeometry(0.068, 0.014, 0.022);
   const knuckleMesh = new THREE.Mesh(knuckleGeo, knuckleGuardMat);
-  knuckleMesh.position.set(0.005, 0.012, -0.005);
+  knuckleMesh.position.set(0.008, 0.011, -0.005);
 
-  // 손가락 4개 (손잡이를 감싸 쥐는 형태) + 엄지손가락
   for (let i = 0; i < 4; i++) {
-    const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.007, 0.048, 10), gloveFabricMat);
+    const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0068, 0.045, 10), gloveFabricMat);
     finger.rotation.z = Math.PI / 2.2;
-    finger.position.set(-0.018, -0.012, -0.028 + i * 0.016);
+    finger.position.set(-0.014, -0.012, -0.026 + i * 0.015);
     armGroup.add(finger);
   }
-  const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.009, 0.045, 10), gloveFabricMat);
+  const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0082, 0.0088, 0.042, 10), gloveFabricMat);
   thumb.rotation.set(0.4, 0.3, -0.6);
-  thumb.position.set(-0.028, 0.012, 0.015);
+  thumb.position.set(-0.024, 0.011, 0.014);
 
   armGroup.add(forearmMesh, strapMesh, palmMesh, knuckleMesh, thumb);
 
-  // ------------------------------------------------------------------------
-  // [PART 2] 초고퀄리티 버터플라이 나이프 (Butterfly Knife | Fade)
-  // ------------------------------------------------------------------------
-  knifeGroup = new THREE.Group();
-  knifeGroup.position.set(-0.015, 0.005, -0.025);
+  // [PART 2] 실제 발리송 1자 병렬 구조 (절대 가위처럼 안 벌어짐!)
+  knifeRoot = new THREE.Group();
+  knifeRoot.position.set(-0.012, 0.006, -0.022);
 
   const fadeMat = new THREE.MeshPhysicalMaterial({
     map: createHighResFadeTexture(),
@@ -1102,136 +1008,112 @@ function initViewmodel() {
     clearcoat: 0.88,
     clearcoatRoughness: 0.08
   });
+  const titaniumMat = new THREE.MeshStandardMaterial({ color: 0x282a2e, metalness: 0.84, roughness: 0.3 });
+  const redInlayMat = new THREE.MeshStandardMaterial({ color: 0xba1824, metalness: 0.35, roughness: 0.35 });
+  const screwMat = new THREE.MeshStandardMaterial({ color: 0xdce1eb, metalness: 0.92, roughness: 0.18 });
 
-  const titaniumMat = new THREE.MeshStandardMaterial({
-    color: 0x282a2e,
-    metalness: 0.84,
-    roughness: 0.3
-  });
+  // 단일 슬림 핸들 생성 함수 (좌/우 2개가 나란히 붙어 하나의 손잡이를 이룸)
+  function buildSlimBalisongHandle(sideSign) {
+    const hGroup = new THREE.Group();
 
-  const redInlayMat = new THREE.MeshStandardMaterial({
-    color: 0xba1824,
-    metalness: 0.35,
-    roughness: 0.35
-  });
+    // 슬림하고 날렵하게 휘어진 티타늄 바디
+    const hShape = new THREE.Shape();
+    hShape.moveTo(0, -0.0085);
+    hShape.quadraticCurveTo(0.12, -0.006, 0.24, 0.012);
+    hShape.lineTo(0.242, 0.026);
+    hShape.quadraticCurveTo(0.12, 0.009, 0, 0.0085);
+    hShape.closePath();
 
-  const screwMat = new THREE.MeshStandardMaterial({
-    color: 0xdce1eb,
-    metalness: 0.92,
-    roughness: 0.18
-  });
+    // 경량화 원형 구멍 4개
+    [0.042, 0.082, 0.165, 0.205].forEach((hx) => {
+      const hole = new THREE.Path();
+      hole.absarc(hx, hx * 0.06, 0.0034, 0, Math.PI * 2, false);
+      hShape.holes.push(hole);
+    });
 
-  // [A] 곡선 쿠크리/보위 칼날 + 혈조(Fuller) + 날 끝 뿔(Tang)
-  bladePivot = new THREE.Group();
+    const plateGeo = new THREE.ExtrudeGeometry(hShape, {
+      depth: 0.0045,
+      bevelEnabled: true,
+      bevelThickness: 0.001,
+      bevelSize: 0.001,
+      bevelSegments: 2
+    });
+
+    const plateMesh = new THREE.Mesh(plateGeo, titaniumMat);
+    plateMesh.rotation.y = -Math.PI / 2;
+    plateMesh.position.set(0.0022, 0, 0);
+
+    // 바깥쪽 면에만 붙는 빨간색 곡선 인레이
+    const inlayCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sideSign * 0.0032, 0.004, 0.075),
+      new THREE.Vector3(sideSign * 0.0032, 0.011, 0.145),
+      new THREE.Vector3(sideSign * 0.0032, 0.019, 0.215)
+    ]);
+    const inlayGeo = new THREE.TubeGeometry(inlayCurve, 12, 0.0026, 8, false);
+    const inlayMesh = new THREE.Mesh(inlayGeo, redInlayMat);
+
+    // 피벗 은색 토크스 나사
+    const screwGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.0075, 16);
+    screwGeo.rotateZ(Math.PI / 2);
+    const screwMesh = new THREE.Mesh(screwGeo, screwMat);
+    screwMesh.position.set(0, 0, 0.006);
+
+    hGroup.add(plateMesh, inlayMesh, screwMesh);
+    return hGroup;
+  }
+
+  // 1) 손가락에 쥐어져 고정되는 안전 손잡이 (Safe Handle) - 왼쪽(X = -0.0042)
+  heldHandleGroup = buildSlimBalisongHandle(-1);
+  heldHandleGroup.position.set(-0.0042, 0, 0);
+
+  // 2) 손등 위로 180도 회전하며 날아가는 자유 손잡이 (Bite Handle) - 오른쪽(X = +0.0042)
+  // 두 손잡이가 X축으로 8.4mm 간격으로 나란히 붙어 1개의 매끈한 손잡이처럼 보임!
+  freeHandlePivot = buildSlimBalisongHandle(1);
+  freeHandlePivot.position.set(0.0042, 0, 0);
+
+  // 3) 날렵한 곡선 쿠크리/보위 칼날 (Blade) - 손잡이 끝에서 앞쪽으로 일직선으로 뻗음
+  bladeGroup = new THREE.Group();
   const bladeShape = new THREE.Shape();
-  bladeShape.moveTo(0, -0.012);
-  bladeShape.lineTo(0.036, -0.014);
-  bladeShape.quadraticCurveTo(0.056, -0.023, 0.078, -0.016);
-  bladeShape.quadraticCurveTo(0.195, -0.025, 0.31, 0.030);
-  bladeShape.lineTo(0.245, 0.027);
-  bladeShape.quadraticCurveTo(0.19, 0.016, 0.15, 0.019);
-  bladeShape.lineTo(0.032, 0.019);
-  bladeShape.lineTo(0, 0.014);
+  bladeShape.moveTo(0, -0.009);
+  bladeShape.lineTo(0.032, -0.011);
+  bladeShape.quadraticCurveTo(0.052, -0.018, 0.072, -0.013);
+  bladeShape.quadraticCurveTo(0.18, -0.020, 0.285, 0.024);
+  bladeShape.lineTo(0.225, 0.022);
+  bladeShape.quadraticCurveTo(0.175, 0.013, 0.14, 0.015);
+  bladeShape.lineTo(0.028, 0.015);
+  bladeShape.lineTo(0, 0.011);
   bladeShape.closePath();
 
   const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
-    depth: 0.004,
+    depth: 0.0032,
     bevelEnabled: true,
-    bevelThickness: 0.0026,
-    bevelSize: 0.0032,
+    bevelThickness: 0.002,
+    bevelSize: 0.0024,
     bevelSegments: 2
   });
   bladeGeo.center();
 
   const bladeMesh = new THREE.Mesh(bladeGeo, fadeMat);
   bladeMesh.rotation.y = Math.PI / 2;
-  bladeMesh.position.set(0, 0.004, -0.155);
+  bladeMesh.position.set(0, 0.003, -0.145);
 
-  // 혈조(Fuller) 홈
-  const fullerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.0108, 0.004, 0.135), fadeMat);
-  fullerMesh.position.set(0, 0.005, -0.135);
+  const fullerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.0085, 0.0032, 0.125), fadeMat);
+  fullerMesh.position.set(0, 0.004, -0.125);
   fullerMesh.rotation.x = 0.05;
 
-  // 피벗 돌기(Tang horn)
-  const tangMesh = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.018, 0.016), fadeMat);
-  tangMesh.position.set(0, -0.018, -0.015);
-  tangMesh.rotation.x = -0.4;
+  bladeGroup.add(bladeMesh, fullerMesh);
 
-  bladePivot.add(bladeMesh, fullerMesh, tangMesh);
-
-  // [B] 경량화 구멍 뚫린 곡선 티타늄 손잡이 2개 + 빨간색 인레이 + 은색 토크스 나사
-  function buildCurvedHandle(isTop) {
-    const hGroup = new THREE.Group();
-    const dir = isTop ? 1 : -1;
-
-    const hShape = new THREE.Shape();
-    hShape.moveTo(0, -0.013);
-    hShape.quadraticCurveTo(0.135, -0.010 + dir * 0.023, 0.27, -0.008 + dir * 0.050);
-    hShape.lineTo(0.275, 0.010 + dir * 0.050);
-    hShape.quadraticCurveTo(0.135, 0.012 + dir * 0.023, 0, 0.013);
-    hShape.closePath();
-
-    // 관통 구멍 4개
-    [0.045, 0.088, 0.180, 0.222].forEach((hx) => {
-      const hole = new THREE.Path();
-      hole.absarc(hx, dir * (hx * 0.185), 0.0046, 0, Math.PI * 2, false);
-      hShape.holes.push(hole);
-    });
-
-    const plateGeo = new THREE.ExtrudeGeometry(hShape, {
-      depth: 0.004,
-      bevelEnabled: true,
-      bevelThickness: 0.0012,
-      bevelSize: 0.0012,
-      bevelSegments: 2
-    });
-
-    const leftPlate = new THREE.Mesh(plateGeo, titaniumMat);
-    leftPlate.rotation.y = -Math.PI / 2;
-    leftPlate.position.set(-0.0052, 0, 0);
-
-    const rightPlate = new THREE.Mesh(plateGeo, titaniumMat);
-    rightPlate.rotation.y = -Math.PI / 2;
-    rightPlate.position.set(0.0092, 0, 0);
-
-    // 레드 곡선 인레이
-    const inlayCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, dir * 0.014, 0.08),
-      new THREE.Vector3(0, dir * 0.029, 0.155),
-      new THREE.Vector3(0, dir * 0.046, 0.23)
-    ]);
-    const inlayGeo = new THREE.TubeGeometry(inlayCurve, 14, 0.0043, 8, false);
-    inlayGeo.scale(2.45, 0.82, 1);
-    const inlayMesh = new THREE.Mesh(inlayGeo, redInlayMat);
-
-    // 피벗 은색 토크스 나사
-    const screwGeo = new THREE.CylinderGeometry(0.0076, 0.0076, 0.0175, 16);
-    screwGeo.rotateZ(Math.PI / 2);
-    const screwMesh = new THREE.Mesh(screwGeo, screwMat);
-    screwMesh.position.set(0, 0, 0.008);
-
-    hGroup.add(leftPlate, rightPlate, inlayMesh, screwMesh);
-    return hGroup;
-  }
-
-  safeHandlePivot = buildCurvedHandle(true);
-  safeHandlePivot.position.set(0, 0.013, 0);
-
-  biteHandlePivot = buildCurvedHandle(false);
-  biteHandlePivot.position.set(0, -0.013, 0);
-
-  knifeGroup.add(bladePivot, safeHandlePivot, biteHandlePivot);
-  armGroup.add(knifeGroup);
+  knifeRoot.add(heldHandleGroup, freeHandlePivot, bladeGroup);
+  armGroup.add(knifeRoot);
   viewmodelRoot.add(armGroup);
   camera.add(viewmodelRoot);
 }
 
 // ============================================================================
-// 6. 카스 2 발리송 애니메이션 엔진 (스왑 2종, F키 연속 트릭, 베기/찌르기)
+// 6. 실제 발리송 플립 애니메이션 (자유 손잡이와 칼날이 X축 피벗으로 접혔다 펴짐!)
 // ============================================================================
 const knifeAnim = {
   state: 'IDLE',
-  variant: 0,
   timer: 0,
   duration: 0,
   lastClickStep: 0
@@ -1241,83 +1123,85 @@ function triggerKnifeAction(type) {
   knifeAnim.state = type;
   knifeAnim.timer = 0;
   knifeAnim.lastClickStep = 0;
-  knifeAnim.variant = Math.random() > 0.5 ? 1 : 0;
 
   if (type === 'DRAW') {
-    knifeAnim.duration = 0.82;
+    knifeAnim.duration = 0.72;
     playSound('knife_click');
   } else if (type === 'INSPECT') {
-    knifeAnim.duration = 2.6;
+    knifeAnim.duration = 2.4;
     playSound('knife_click');
   } else if (type === 'SLASH') {
-    knifeAnim.duration = 0.36;
+    knifeAnim.duration = 0.34;
     playSound('knife_slash');
     checkMeleeHit(2.4);
   } else if (type === 'STAB') {
-    knifeAnim.duration = 0.55;
+    knifeAnim.duration = 0.52;
     playSound('knife_slash');
     checkMeleeHit(2.0);
   }
 }
 
 function resetViewmodelPose() {
-  armGroup.position.set(0.28, -0.26, -0.44);
-  armGroup.rotation.set(0.16, -0.32, 0.14);
-  knifeGroup.position.set(-0.015, 0.005, -0.025);
-  knifeGroup.rotation.set(0, 0, 0);
-  safeHandlePivot.rotation.set(0, 0, 0);
-  biteHandlePivot.rotation.set(0, 0, 0);
-  bladePivot.rotation.set(0, 0, 0);
+  armGroup.position.set(0.26, -0.25, -0.42);
+  armGroup.rotation.set(0.14, -0.28, 0.12);
+  knifeRoot.position.set(-0.012, 0.006, -0.022);
+  knifeRoot.rotation.set(0, 0, 0);
+  freeHandlePivot.rotation.set(0, 0, 0);
+  bladeGroup.rotation.set(0, 0, 0);
 }
 
-function updateViewmodel(delta, moveSpeed) {
-  if (!armGroup || !knifeGroup) return;
+function updateViewmodel(delta, moveSpeed, jumpOffset) {
+  if (!armGroup || !knifeRoot) return;
   const st = knifeAnim.state;
 
   if (st !== 'IDLE') {
     knifeAnim.timer += delta;
     const t = Math.min(knifeAnim.timer / knifeAnim.duration, 1);
 
-    // 찰칵 사운드 타이밍
-    const step = Math.floor(t * 5);
+    const step = Math.floor(t * 4);
     if (step > knifeAnim.lastClickStep && (st === 'DRAW' || st === 'INSPECT')) {
       knifeAnim.lastClickStep = step;
       playSound('knife_click');
     }
 
     if (st === 'DRAW') {
+      // 실제 발리송 리버스 트위스트 오픈:
+      // 손목이 살짝 젖혀지면서 자유 손잡이와 칼날이 X축(앞뒤 세로 축)을 기준으로 180도 접혔다가 찰칵 펴짐!
       const ease = 1 - Math.pow(1 - t, 3);
-      armGroup.position.y = -0.54 + 0.28 * ease;
-      armGroup.rotation.x = 0.16 + Math.sin(t * Math.PI) * 0.45;
-      knifeGroup.rotation.z = (1 - ease) * Math.PI * (knifeAnim.variant === 1 ? 4 : 2);
-      safeHandlePivot.rotation.y = Math.sin(t * Math.PI * 2) * 2.9;
-      biteHandlePivot.rotation.y = -Math.sin(t * Math.PI) * 3.14 * (1 - ease);
+      armGroup.position.y = -0.48 + 0.23 * ease;
+      armGroup.rotation.x = 0.14 + Math.sin(t * Math.PI) * 0.35;
+
+      // 한쪽 손잡이(freeHandlePivot)가 위쪽으로 180도 회전하며 펴짐 (절대 옆으로 가위처럼 안 벌어짐)
+      freeHandlePivot.rotation.x = (1 - ease) * Math.PI * 2;
+      bladeGroup.rotation.x = Math.sin(t * Math.PI) * Math.PI;
+      knifeRoot.rotation.y = Math.sin(t * Math.PI) * 0.5;
     } else if (st === 'INSPECT') {
-      // F키를 계속 누르고 있으면 중간 트릭 루프 유지!
       if (fKeyHeld && t > 0.72) {
         knifeAnim.timer = knifeAnim.duration * 0.28;
       }
+      // 카스 2 자세히 보기: 칼을 화면 중앙 쪽으로 기울여 페이드 광택을 보여주며 연속 리코셰 플립
       const wave = Math.sin(t * Math.PI);
-      armGroup.position.x = 0.28 - wave * 0.14;
-      armGroup.position.y = -0.26 + wave * 0.07;
-      armGroup.position.z = -0.44 + wave * 0.05;
-      armGroup.rotation.y = -0.32 + wave * 0.88;
-      armGroup.rotation.x = 0.16 - wave * 0.22;
+      armGroup.position.x = 0.26 - wave * 0.13;
+      armGroup.position.y = -0.25 + wave * 0.06;
+      armGroup.position.z = -0.42 + wave * 0.04;
+      armGroup.rotation.y = -0.28 + wave * 0.78;
+      armGroup.rotation.z = 0.12 - wave * 0.35;
 
-      safeHandlePivot.rotation.y = Math.sin(t * Math.PI * 4) * 2.8;
-      biteHandlePivot.rotation.y = Math.cos(t * Math.PI * 4) * 2.4;
-      bladePivot.rotation.z = Math.sin(t * Math.PI * 2) * 0.75;
+      // 자유 손잡이와 칼날이 세로 축(X축)을 따라 리드미컬하게 연속 회전
+      const flipCycle = Math.sin(t * Math.PI * 4);
+      freeHandlePivot.rotation.x = flipCycle * Math.PI * 0.95;
+      bladeGroup.rotation.x = Math.sin(t * Math.PI * 2) * 0.45;
     } else if (st === 'SLASH') {
       const swing = Math.sin(t * Math.PI);
-      armGroup.position.x = 0.28 - swing * 0.36;
-      armGroup.position.z = -0.44 - swing * 0.14;
-      armGroup.rotation.y = -0.32 + swing * 1.45;
-      armGroup.rotation.z = 0.14 + swing * 0.85;
+      armGroup.position.x = 0.26 - swing * 0.34;
+      armGroup.position.z = -0.42 - swing * 0.12;
+      armGroup.rotation.y = -0.28 + swing * 1.4;
+      armGroup.rotation.z = 0.12 + swing * 0.8;
     } else if (st === 'STAB') {
       const thrust = Math.sin(t * Math.PI);
-      armGroup.position.z = -0.44 - thrust * 0.25;
-      armGroup.position.x = 0.28 - thrust * 0.12;
-      armGroup.rotation.x = 0.16 - thrust * 0.42;
+      armGroup.position.z = -0.42 - thrust * 0.24;
+      armGroup.position.x = 0.26 - thrust * 0.11;
+      armGroup.rotation.x = 0.14 - thrust * 0.38;
     }
 
     if (t >= 1) {
@@ -1325,18 +1209,18 @@ function updateViewmodel(delta, moveSpeed) {
       resetViewmodelPose();
     }
   } else {
-    // 이동 뷰모델 흔들림(Bobbing) + 호흡
+    // 대기/이동/점프 반동만 적용 (점프 시 칼 회전 절대 없음!)
     const now = performance.now() * 0.0025;
     const isMoving = moveSpeed > 0.15;
-    const bobY = isMoving ? Math.sin(now * 3.6) * 0.013 : Math.sin(now) * 0.003;
-    const bobX = isMoving ? Math.cos(now * 1.8) * 0.011 : 0;
-    armGroup.position.y = -0.26 + bobY;
-    armGroup.position.x = 0.28 + bobX;
+    const bobY = isMoving ? Math.sin(now * 3.6) * 0.011 : Math.sin(now) * 0.0025;
+    const bobX = isMoving ? Math.cos(now * 1.8) * 0.009 : 0;
+    armGroup.position.y = -0.25 + bobY + jumpOffset;
+    armGroup.position.x = 0.26 + bobX;
   }
 }
 
 // ============================================================================
-// 7. 근접 타격 불꽃 파티클 & 벽 긁힘 자국(Decal) 시스템
+// 7. 근접 타격 불꽃 파티클
 // ============================================================================
 const raycaster = new THREE.Raycaster();
 const sparks = [];
@@ -1356,7 +1240,7 @@ function checkMeleeHit(range) {
 function spawnSparks(pos, normal) {
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd24d });
   for (let i = 0; i < 10; i++) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.025), sparkMat);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.024), sparkMat);
     mesh.position.copy(pos);
     const vel = new THREE.Vector3(
       normal.x * 2.5 + (Math.random() - 0.5) * 3,
@@ -1382,14 +1266,17 @@ function updateSparks(delta) {
 }
 
 // ============================================================================
-// 8. 1인칭 플레이어 물리, 계단 경사 스무딩 & 발소리 루프
+// 8. 1인칭 플레이어 물리, 매끄러운 계단 경사 & 부드러운 앉기(Ctrl) 보간
 // ============================================================================
 const player = {
   pos: new THREE.Vector3(0, 0, 40),
+  visualY: 0,
+  currentEyeHeight: 1.72,
   vel: new THREE.Vector3(),
   yaw: 0,
   pitch: 0,
   height: 1.72,
+  crouchHeight: 1.12,
   radius: 0.42,
   onGround: false,
   stepTimer: 0
@@ -1397,10 +1284,14 @@ const player = {
 
 const keys = {};
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') e.preventDefault(); // 스페이스바가 UI/다른 동작 트리거하는 것 완전 차단
   keys[e.code] = true;
-  if (!isPlaying) return;
-  if (e.key === '3') triggerKnifeAction('DRAW');
-  if (e.key.toLowerCase() === 'f') {
+
+  if (!isPlaying || e.repeat) return; // 키 꾹 누름 중복 트리거 차단
+
+  if (e.code === 'Digit3') {
+    triggerKnifeAction('DRAW');
+  } else if (e.code === 'KeyF') {
     fKeyHeld = true;
     if (knifeAnim.state === 'IDLE') triggerKnifeAction('INSPECT');
   }
@@ -1408,11 +1299,12 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
-  if (e.key.toLowerCase() === 'f') fKeyHeld = false;
+  if (e.code === 'KeyF') fKeyHeld = false;
 });
 
-window.addEventListener('wheel', () => {
-  if (isPlaying) triggerKnifeAction('DRAW');
+window.addEventListener('wheel', (e) => {
+  if (!isPlaying) return;
+  if (Math.abs(e.deltaY) > 10) triggerKnifeAction('DRAW');
 });
 
 window.addEventListener('mousedown', (e) => {
@@ -1430,6 +1322,27 @@ document.addEventListener('mousemove', (e) => {
   player.pitch = Math.max(-Math.PI / 2 + 0.04, Math.min(Math.PI / 2 - 0.04, player.pitch));
 });
 
+// 현재 위치가 경사로(계단) 위라면 정확한 경사 높이를 반환
+function getRampHeightAt(x, z, currentY) {
+  let targetH = null;
+  for (const r of ramps) {
+    if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) {
+      let progress = 0;
+      if (r.dirX !== 0) {
+        progress = ((x - r.startX) * r.dirX) / r.totalLength;
+      } else if (r.dirZ !== 0) {
+        progress = ((z - r.startZ) * r.dirZ) / r.totalLength;
+      }
+      progress = Math.max(0, Math.min(1, progress));
+      const h = r.startY + progress * r.totalH;
+      if (currentY >= h - 0.65 && currentY <= r.startY + r.totalH + 0.5) {
+        if (targetH === null || h > targetH) targetH = h;
+      }
+    }
+  }
+  return targetH;
+}
+
 function updatePlayerPhysics(delta) {
   const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -1442,7 +1355,7 @@ function updatePlayerPhysics(delta) {
   if (moveDir.lengthSq() > 0) moveDir.normalize();
 
   const isWalking = keys['ShiftLeft'];
-  const isCrouching = keys['ControlLeft'];
+  const isCrouching = keys['ControlLeft'] || keys['KeyC'];
   const speed = isCrouching ? 3.2 : (isWalking ? 4.3 : 7.8);
 
   player.vel.x = moveDir.x * speed;
@@ -1454,52 +1367,46 @@ function updatePlayerPhysics(delta) {
   }
   player.vel.y -= 20.5 * delta;
 
-  const stepUpLimit = 0.45; // 계단 경사 자동 스무딩 한계 높이
+  const activeBodyHeight = isCrouching ? player.crouchHeight : player.height;
 
-  // X축 충돌 & 계단 오르기
+  // X축 벽 충돌
   player.pos.x += player.vel.x * delta;
   for (const box of colliders) {
-    if (player.pos.y + player.height > box.minY + 0.05 && player.pos.y < box.maxY) {
+    if (player.pos.y + activeBodyHeight > box.minY + 0.08 && player.pos.y < box.maxY - 0.05) {
       if (player.pos.x + player.radius > box.minX && player.pos.x - player.radius < box.maxX &&
           player.pos.z + player.radius > box.minZ && player.pos.z - player.radius < box.maxZ) {
-        if (box.maxY - player.pos.y <= stepUpLimit) {
-          player.pos.y = box.maxY;
-        } else {
-          if (player.vel.x > 0) player.pos.x = box.minX - player.radius;
-          else if (player.vel.x < 0) player.pos.x = box.maxX + player.radius;
-        }
+        if (player.vel.x > 0) player.pos.x = box.minX - player.radius;
+        else if (player.vel.x < 0) player.pos.x = box.maxX + player.radius;
       }
     }
   }
 
-  // Z축 충돌 & 계단 오르기
+  // Z축 벽 충돌
   player.pos.z += player.vel.z * delta;
   for (const box of colliders) {
-    if (player.pos.y + player.height > box.minY + 0.05 && player.pos.y < box.maxY) {
+    if (player.pos.y + activeBodyHeight > box.minY + 0.08 && player.pos.y < box.maxY - 0.05) {
       if (player.pos.x + player.radius > box.minX && player.pos.x - player.radius < box.maxX &&
           player.pos.z + player.radius > box.minZ && player.pos.z - player.radius < box.maxZ) {
-        if (box.maxY - player.pos.y <= stepUpLimit) {
-          player.pos.y = box.maxY;
-        } else {
-          if (player.vel.z > 0) player.pos.z = box.minZ - player.radius;
-          else if (player.vel.z < 0) player.pos.z = box.maxZ + player.radius;
-        }
+        if (player.vel.z > 0) player.pos.z = box.minZ - player.radius;
+        else if (player.vel.z < 0) player.pos.z = box.maxZ + player.radius;
       }
     }
   }
 
-  // Y축 중력 & 착지
+  // Y축 바닥, 박스 상단, 그리고 매끄러운 경사면(Ramp) 높이 계산
   player.pos.y += player.vel.y * delta;
   player.onGround = false;
+
   if (player.pos.y <= 0) {
     player.pos.y = 0;
     player.vel.y = 0;
     player.onGround = true;
   }
+
   for (const box of colliders) {
     if (player.pos.x + player.radius > box.minX && player.pos.x - player.radius < box.maxX &&
         player.pos.z + player.radius > box.minZ && player.pos.z - player.radius < box.maxZ) {
-      if (player.vel.y <= 0 && player.pos.y <= box.maxY && player.pos.y >= box.maxY - 0.35) {
+      if (player.vel.y <= 0 && player.pos.y <= box.maxY && player.pos.y >= box.maxY - 0.4) {
         player.pos.y = box.maxY;
         player.vel.y = 0;
         player.onGround = true;
@@ -1507,9 +1414,21 @@ function updatePlayerPhysics(delta) {
     }
   }
 
+  // 계단 경사면 위에서는 빗면을 따라 부드럽게 스냅
+  const rampH = getRampHeightAt(player.pos.x, player.pos.z, player.pos.y);
+  if (rampH !== null && player.vel.y <= 0.2) {
+    player.pos.y = rampH;
+    player.vel.y = 0;
+    player.onGround = true;
+  }
+
+  // 시각적 Y 좌표 및 앉기 눈높이를 부드럽게 보간(Lerp)하여 뚝뚝 끊김 제거!
+  player.visualY = THREE.MathUtils.lerp(player.visualY, player.pos.y, Math.min(1, delta * 24));
+  const targetEyeH = isCrouching ? player.crouchHeight : player.height;
+  player.currentEyeHeight = THREE.MathUtils.lerp(player.currentEyeHeight, targetEyeH, Math.min(1, delta * 14));
+
   const moveSpeed = Math.hypot(player.vel.x, player.vel.z);
 
-  // 달리기 발소리 재생 (Shift 걷기 시 무음 - 카스 2 동일!)
   if (player.onGround && moveSpeed > 5.2 && !isWalking && !isCrouching) {
     player.stepTimer += delta;
     if (player.stepTimer > 0.34) {
@@ -1518,12 +1437,13 @@ function updatePlayerPhysics(delta) {
     }
   }
 
-  const eyeH = isCrouching ? 1.15 : player.height;
-  camera.position.set(player.pos.x, player.pos.y + eyeH, player.pos.z);
+  camera.position.set(player.pos.x, player.visualY + player.currentEyeHeight, player.pos.z);
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 
-  return moveSpeed;
+  // 점프 시 뷰모델 수직 반동 계산
+  const jumpOffset = THREE.MathUtils.clamp(-player.vel.y * 0.0035, -0.025, 0.02);
+  return { moveSpeed, jumpOffset };
 }
 
 // ============================================================================
@@ -1551,7 +1471,6 @@ function renderMinimapAndCallout() {
   }
   mCtx.restore();
 
-  // 시야각 부채꼴 & 플레이어 마커
   mCtx.fillStyle = 'rgba(245, 185, 33, 0.22)';
   mCtx.beginPath();
   mCtx.moveTo(93, 93);
@@ -1563,7 +1482,6 @@ function renderMinimapAndCallout() {
   mCtx.arc(93, 93, 4.8, 0, Math.PI * 2);
   mCtx.fill();
 
-  // 현재 위치 콜아웃 텍스트 업데이트
   let activeCallout = 'OPEN AREA';
   for (const c of mapCallouts) {
     const dist = Math.hypot(player.pos.x - c.x, player.pos.z - c.z);
@@ -1590,7 +1508,8 @@ document.querySelectorAll('.map-card').forEach((card) => {
   });
 });
 
-document.getElementById('btn-play').addEventListener('click', () => {
+document.getElementById('btn-play').addEventListener('click', (e) => {
+  e.target.blur(); // 버튼 포커스 해제 (스페이스바 오작동 방지)
   lobbyOverlay.classList.add('hidden');
   hud.classList.add('active');
   isPlaying = true;
@@ -1606,7 +1525,6 @@ document.addEventListener('pointerlockchange', () => {
   }
 });
 
-// 설정 모달 및 십자선 커스터마이징
 document.getElementById('btn-open-settings').addEventListener('click', () => settingsModal.classList.add('open'));
 document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.remove('open'));
 
@@ -1647,7 +1565,6 @@ document.querySelectorAll('.color-dot').forEach((dot) => {
   });
 });
 
-// 초기 실행
 buildMap('mirage');
 initViewmodel();
 applyCrosshairStyle();
@@ -1660,12 +1577,11 @@ function animate() {
   prevTime = now;
 
   if (isPlaying) {
-    const moveSpeed = updatePlayerPhysics(delta);
-    updateViewmodel(delta, moveSpeed);
+    const { moveSpeed, jumpOffset } = updatePlayerPhysics(delta);
+    updateViewmodel(delta, moveSpeed, jumpOffset);
     updateSparks(delta);
     renderMinimapAndCallout();
   } else {
-    // 로비 배경에서 선택된 전장 시네마틱 회전 프리뷰
     camera.position.set(Math.sin(now * 0.00022) * 32, 15, Math.cos(now * 0.00022) * 32);
     camera.lookAt(0, 2, 0);
   }
