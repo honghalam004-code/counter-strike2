@@ -3,878 +3,2968 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS2: Web Tactical Ops — Dust2 Edition</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #0b0e14; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      color: #fff;
-    }
-    #gameCanvas { display: block; width: 100vw; height: 100vh; }
-
-    /* 시작 및 난이도 선택 오버레이 */
-    #startScreen {
-      position: fixed; inset: 0; z-index: 100;
-      background: radial-gradient(circle at center, rgba(22, 28, 40, 0.92), rgba(8, 10, 15, 0.98));
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      backdrop-filter: blur(8px);
-    }
-    .logo-badge {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #111; font-weight: 900; padding: 4px 12px; border-radius: 4px;
-      letter-spacing: 2px; font-size: 13px; margin-bottom: 10px;
-    }
-    #startScreen h1 {
-      font-size: 48px; font-weight: 900; letter-spacing: 3px;
-      text-shadow: 0 4px 24px rgba(245, 158, 11, 0.45);
-      margin-bottom: 6px;
-    }
-    #startScreen p.sub {
-      color: #94a3b8; font-size: 15px; margin-bottom: 28px;
-    }
-    .panel-box {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px; padding: 24px 32px; width: 540px; max-width: 92vw;
-    }
-    .section-label {
-      font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px;
-      color: #cbd5e1; margin-bottom: 10px; font-weight: 700;
-    }
-    .btn-group { display: flex; gap: 10px; margin-bottom: 22px; }
-    .select-btn {
-      flex: 1; padding: 12px 10px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.15);
-      background: rgba(15, 23, 42, 0.8); color: #cbd5e1; font-weight: 700; cursor: pointer;
-      transition: all 0.15s ease; text-align: center;
-    }
-    .select-btn:hover { border-color: rgba(255,255,255,0.4); color: #fff; }
-    .select-btn.active-ct { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
-    .select-btn.active-t { border-color: #f59e0b; background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
-    .select-btn.active-diff { border-color: #10b981; background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .select-btn small { display: block; font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 3px; }
-
-    #playBtn {
-      width: 100%; padding: 16px; border: none; border-radius: 8px;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #fff; font-size: 18px; font-weight: 900; letter-spacing: 2px;
-      cursor: pointer; box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
-      transition: transform 0.12s ease, filter 0.12s ease;
-    }
-    #playBtn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-    .controls-hint {
-      margin-top: 18px; font-size: 12px; color: #94a3b8; line-height: 1.7; text-align: center;
-    }
-    .controls-hint span { color: #f8fafc; font-weight: 700; background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 4px; }
-
-    /* 인게임 HUD */
-    #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
-
-    /* 상단 스코어보드 & 타이머 */
-    #topBar {
-      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 12px;
-      background: rgba(10, 14, 22, 0.78); border: 1px solid rgba(255,255,255,0.12);
-      padding: 6px 18px; border-radius: 8px; backdrop-filter: blur(4px);
-    }
-    .team-score { font-size: 22px; font-weight: 900; min-width: 34px; text-align: center; }
-    .ct-color { color: #38bdf8; }
-    .t-color { color: #f59e0b; }
-    #roundTimer {
-      font-size: 20px; font-weight: 800; letter-spacing: 1px; padding: 0 12px;
-      border-left: 1px solid rgba(255,255,255,0.15); border-right: 1px solid rgba(255,255,255,0.15);
-    }
-    #roundTimer.bomb-active { color: #ef4444; animation: pulse 0.8s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
-
-    /* 좌측 상단 레이더 미니맵 */
-    #radarBox {
-      position: absolute; top: 16px; left: 16px;
-      width: 170px; height: 170px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.28);
-      background: rgba(10, 15, 24, 0.82);
-      overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-    }
-    #radarCanvas { width: 100%; height: 100%; }
-    #zoneLabel {
-      position: absolute; top: 192px; left: 16px; width: 170px; text-align: center;
-      font-size: 12px; font-weight: 700; color: #e2e8f0; text-shadow: 0 1px 4px #000;
-      letter-spacing: 0.5px;
-    }
-
-    /* 우측 상단 킬 피드 */
-    #killFeed {
-      position: absolute; top: 16px; right: 16px;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-    }
-    .kill-item {
-      background: rgba(10, 14, 22, 0.82); border-right: 3px solid #f59e0b;
-      padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 700;
-      display: flex; align-items: center; gap: 6px;
-    }
-
-    /* 중앙 크로스헤어 */
-    #crosshair {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 40px; height: 40px;
-    }
-    .ch-line { position: absolute; background: #22c55e; box-shadow: 0 0 2px #000; }
-    #ch-top { width: 2px; height: 8px; left: 19px; top: 6px; }
-    #ch-bot { width: 2px; height: 8px; left: 19px; bottom: 6px; }
-    #ch-left { height: 2px; width: 8px; top: 19px; left: 6px; }
-    #ch-right { height: 2px; width: 8px; top: 19px; right: 6px; }
-    #ch-dot { width: 2px; height: 2px; left: 19px; top: 19px; background: #22c55e; position: absolute; }
-
-    /* 히트마커 */
-    #hitmarker {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(45deg);
-      width: 22px; height: 22px; opacity: 0; transition: opacity 0.08s;
-    }
-    #hitmarker::before, #hitmarker::after {
-      content: ''; position: absolute; background: #fff;
-    }
-    #hitmarker::before { width: 2px; height: 22px; left: 10px; top: 0; }
-    #hitmarker::after { height: 2px; width: 22px; top: 10px; left: 0; }
-    #hitmarker.headshot::before, #hitmarker.headshot::after { background: #ef4444; }
-
-    /* AWP 스코프 오버레이 */
-    #sniperScope {
-      position: fixed; inset: 0; display: none; pointer-events: none;
-      background: radial-gradient(circle at center, transparent 34%, #000 35%);
-    }
-    #sniperScope::before {
-      content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,0.85);
-    }
-    #sniperScope::after {
-      content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0,0,0,0.85);
-    }
-
-    /* 피격 혈흔 효과 */
-    #damageVignette {
-      position: fixed; inset: 0; pointer-events: none; opacity: 0;
-      background: radial-gradient(circle at center, transparent 55%, rgba(220, 38, 38, 0.55) 100%);
-      transition: opacity 0.15s;
-    }
-
-    /* 섬광탄 화이트아웃 */
-    #flashOverlay {
-      position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0;
-    }
-
-    /* C4 진행 바 & 알림 */
-    #actionPrompt {
-      position: absolute; bottom: 135px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.2);
-      padding: 8px 18px; border-radius: 6px; font-size: 14px; font-weight: 700;
-      display: none; text-align: center;
-    }
-    #progressWrap {
-      width: 220px; height: 8px; background: rgba(255,255,255,0.15);
-      border-radius: 4px; overflow: hidden; margin-top: 6px; display: none;
-    }
-    #progressFill { width: 0%; height: 100%; background: #f59e0b; }
-
-    /* 라운드 배너 */
-    #roundBanner {
-      position: absolute; top: 24%; left: 50%; transform: translateX(-50%);
-      background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.92), transparent);
-      padding: 14px 64px; text-align: center; display: none;
-    }
-    #roundBanner h2 { font-size: 28px; font-weight: 900; letter-spacing: 2px; }
-    #roundBanner p { font-size: 14px; color: #cbd5e1; margin-top: 4px; }
-
-    /* 하단 좌측 체력/방탄복/돈 */
-    #bottomLeft {
-      position: absolute; bottom: 20px; left: 20px;
-      display: flex; align-items: flex-end; gap: 14px;
-    }
-    .stat-card {
-      background: rgba(10, 14, 22, 0.8); border: 1px solid rgba(255,255,255,0.12);
-      padding: 10px 16px; border-radius: 8px; backdrop-filter: blur(4px);
-    }
-    .stat-title { font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 1px; }
-    .stat-val { font-size: 28px; font-weight: 900; line-height: 1.1; }
-    #moneyVal { color: #34d399; font-size: 24px; }
-
-    /* 하단 우측 무기 & 탄약 */
-    #bottomRight {
-      position: absolute; bottom: 20px; right: 20px;
-      text-align: right;
-    }
-    #weaponSlots {
-      display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px;
-    }
-    .slot-badge {
-      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.12);
-      padding: 4px 9px; border-radius: 4px; font-size: 11px; color: #94a3b8;
-    }
-    .slot-badge.active { border-color: #f59e0b; color: #fff; background: rgba(245, 158, 11, 0.25); }
-    #ammoBox {
-      background: rgba(10, 14, 22, 0.8); border: 1px solid rgba(255,255,255,0.12);
-      padding: 10px 18px; border-radius: 8px; display: inline-block;
-    }
-    #weaponName { font-size: 13px; color: #f59e0b; font-weight: 800; letter-spacing: 1px; }
-    #ammoCount { font-size: 30px; font-weight: 900; }
-    #ammoReserve { font-size: 16px; color: #94a3b8; font-weight: 700; }
-
-    /* 구매 상점 모달 (B키) */
-    #buyMenu {
-      position: fixed; inset: 0; z-index: 80;
-      background: rgba(8, 11, 18, 0.85); backdrop-filter: blur(6px);
-      display: none; align-items: center; justify-content: center;
-    }
-    .buy-container {
-      width: 780px; max-width: 95vw; background: #111827;
-      border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 24px;
-    }
-    .buy-header {
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 14px; margin-bottom: 18px;
-    }
-    .buy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .buy-col h3 { font-size: 13px; color: #94a3b8; margin-bottom: 10px; letter-spacing: 1px; }
-    .buy-item {
-      background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer;
-      transition: all 0.12s;
-    }
-    .buy-item:hover { border-color: #f59e0b; background: rgba(245, 158, 11, 0.15); }
-    .buy-item.disabled { opacity: 0.4; pointer-events: none; }
-    .buy-item-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; }
-    .buy-price { color: #34d399; }
-    .buy-desc { font-size: 11px; color: #94a3b8; margin-top: 4px; }
-  </style>
+  <title>CS2: Dust II Tactical Ops | GitHub Pages Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #090c12;
+      font-family: 'Chakra Petch', 'Noto Sans KR', sans-serif;
+    }
+    #game-canvas {
+      display: block; width: 100vw; height: 100vh;
+    }
+    .cs-panel {
+      background: linear-gradient(135deg, rgba(14, 20, 32, 0.93), rgba(8, 12, 20, 0.97));
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .cs-btn {
+      transition: all 0.14s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .cs-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.16);
+    }
+    .cs-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .ct-bg { background: linear-gradient(90deg, rgba(46, 94, 158, 0.88), rgba(28, 56, 96, 0.88)); }
+    .t-bg { background: linear-gradient(90deg, rgba(184, 118, 24, 0.88), rgba(112, 70, 14, 0.88)); }
+
+    /* AWP Sniper Scope Overlay */
+    #awp-scope {
+      position: fixed; inset: 0; pointer-events: none; z-index: 25;
+      background: radial-gradient(circle, transparent 27%, rgba(0,0,0,0.96) 30%, #000 100%);
+      display: none;
+    }
+    #awp-scope::before {
+      content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(0,0,0,0.88);
+    }
+    #awp-scope::after {
+      content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(0,0,0,0.88);
+    }
+    .scope-dot {
+      position: absolute; top: 50%; left: 50%; width: 4px; height: 4px;
+      background: #ff2a2a; border-radius: 50%; transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px #ff0000;
+    }
+
+    /* Screen Effects */
+    #flash-overlay {
+      position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity 0.12s linear;
+    }
+    #damage-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 20;
+      box-shadow: inset 0 0 90px rgba(220, 20, 20, 0);
+      transition: box-shadow 0.15s ease-out;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+  </style>
 </head>
-<body>
-  <canvas id="gameCanvas"></canvas>
+<body class="text-slate-100 select-none">
 
-  <!-- 시작 화면 -->
-  <div id="startScreen">
-    <div class="logo-badge">COUNTER-STRIKE 2 WEB EDITION</div>
-    <h1>CS2: DUST II TACTICAL</h1>
-    <p class="sub">디테일 3D 무기 · 대형 Dust2 전술 맵 · 인간형 AI 봇 시뮬레이션</p>
+  <!-- 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
 
-    <div class="panel-box">
-      <div class="section-label">1. 진영 선택 (Select Team)</div>
-      <div class="btn-group">
-        <button class="select-btn active-ct" id="btnCT" onclick="selectTeam('CT')">
-          대테러부대 (CT)
-          <small>A/B 사이트 방어 & C4 해체</small>
-        </button>
-        <button class="select-btn" id="btnT" onclick="selectTeam('T')">
-          테러리스트 (T)
-          <small>A/B 사이트 돌파 & C4 설치</small>
-        </button>
-      </div>
+  <!-- AWP Sniper Scope -->
+  <div id="awp-scope"><div class="scope-dot"></div></div>
 
-      <div class="section-label">2. 봇 AI 난이도 (Bot AI Difficulty)</div>
-      <div class="btn-group">
-        <button class="select-btn" id="diffEasy" onclick="selectDiff('EASY')">
-          쉬움 (Silver)
-          <small>느린 반응 · 큰 탄퍼짐</small>
-        </button>
-        <button class="select-btn active-diff" id="diffNormal" onclick="selectDiff('NORMAL')">
-          보통 (Gold Nova)
-          <small>인간형 반응 · 균형 에임</small>
-        </button>
-        <button class="select-btn" id="diffHard" onclick="selectDiff('HARD')">
-          어려움 (Global)
-          <small>빠른 점사 · 전술 무빙</small>
-        </button>
-      </div>
+  <!-- Screen Effects -->
+  <div id="flash-overlay"></div>
+  <div id="damage-vignette"></div>
 
-      <button id="playBtn" onclick="startGame()">전투 시작 (DEPLOY)</button>
-
-      <div class="controls-hint">
-        <span>WASD</span> 이동 &nbsp;|&nbsp; <span>Shift</span> 무소음 걷기 &nbsp;|&nbsp; <span>Ctrl/C</span> 앉기 &nbsp;|&nbsp; <span>Space</span> 점프<br>
-        <span>좌클릭</span> 사격 &nbsp;|&nbsp; <span>우클릭</span> AWP 줌 &nbsp;|&nbsp; <span>R</span> 재장전 &nbsp;|&nbsp; <span>F</span> 무기 살펴보기 &nbsp;|&nbsp; <span>B</span> 상점 &nbsp;|&nbsp; <span>E</span> C4 설치/해체
+  <!-- Dynamic Crosshair -->
+  <div id="crosshair" class="fixed inset-0 pointer-events-none z-20 flex items-center justify-center hidden">
+    <div class="relative w-20 h-20 flex items-center justify-center">
+      <div id="ch-top" class="absolute w-[2px] h-[9px] bg-[#00ff66] shadow-[0_0_2px_#000]" style="transform: translateY(-8px);"></div>
+      <div id="ch-bottom" class="absolute w-[2px] h-[9px] bg-[#00ff66] shadow-[0_0_2px_#000]" style="transform: translateY(8px);"></div>
+      <div id="ch-left" class="absolute h-[2px] w-[9px] bg-[#00ff66] shadow-[0_0_2px_#000]" style="transform: translateX(-8px);"></div>
+      <div id="ch-right" class="absolute h-[2px] w-[9px] bg-[#00ff66] shadow-[0_0_2px_#000]" style="transform: translateX(8px);"></div>
+      <div id="ch-dot" class="w-[2px] h-[2px] bg-[#00ff66]"></div>
+      <!-- Hitmarker -->
+      <div id="hitmarker" class="absolute inset-0 opacity-0 transition-opacity duration-75">
+        <div class="absolute top-1/2 left-1/2 w-3.5 h-[2px] bg-red-500 -translate-x-1/2 -translate-y-1/2 rotate-45"></div>
+        <div class="absolute top-1/2 left-1/2 w-3.5 h-[2px] bg-red-500 -translate-x-1/2 -translate-y-1/2 -rotate-45"></div>
       </div>
     </div>
   </div>
 
-  <!-- 인게임 HUD -->
-  <div id="hud">
-    <div id="topBar">
-      <div class="team-score ct-color" id="ctScore">0</div>
-      <div style="font-size:11px; color:#94a3b8; font-weight:700;">CT</div>
-      <div id="roundTimer">01:55</div>
-      <div style="font-size:11px; color:#94a3b8; font-weight:700;">T</div>
-      <div class="team-score t-color" id="tScore">0</div>
-    </div>
-
-    <div id="radarBox">
-      <canvas id="radarCanvas" width="170" height="170"></canvas>
-    </div>
-    <div id="zoneLabel">미드 (Middle)</div>
-
-    <div id="killFeed"></div>
-
-    <div id="crosshair">
-      <div class="ch-line" id="ch-top"></div>
-      <div class="ch-line" id="ch-bot"></div>
-      <div class="ch-line" id="ch-left"></div>
-      <div class="ch-line" id="ch-right"></div>
-      <div id="ch-dot"></div>
-    </div>
-    <div id="hitmarker"></div>
-
-    <div id="actionPrompt">
-      <div id="actionText">[E] 키를 길게 눌러 C4 설치</div>
-      <div id="progressWrap"><div id="progressFill"></div></div>
-    </div>
-
-    <div id="roundBanner">
-      <h2 id="bannerTitle">COUNTER-TERRORISTS WIN</h2>
-      <p id="bannerSub">모든 적을 제압했습니다.</p>
-    </div>
-
-    <div id="bottomLeft">
-      <div class="stat-card">
-        <div class="stat-title">HEALTH</div>
-        <div class="stat-val" id="hpVal" style="color:#f8fafc;">100</div>
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="fixed inset-0 pointer-events-none z-10 hidden">
+    
+    <!-- Top Left: Radar / Minimap & Location -->
+    <div class="absolute top-4 left-4 flex flex-col gap-1.5">
+      <div class="relative w-44 h-44 rounded-full overflow-hidden border-2 border-slate-500/80 bg-slate-900/90 shadow-2xl">
+        <canvas id="radar-canvas" width="176" height="176" class="w-full h-full"></canvas>
       </div>
-      <div class="stat-card">
-        <div class="stat-title">ARMOR</div>
-        <div class="stat-val" id="armorVal" style="color:#38bdf8;">100</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-title">CASH</div>
-        <div class="stat-val" id="moneyVal">$800</div>
+      <div class="bg-slate-950/80 px-3 py-1 rounded text-xs font-bold tracking-wider text-amber-400 border border-slate-700/70 w-fit">
+        📍 <span id="hud-location">T SPAWN</span>
       </div>
     </div>
 
-    <div id="bottomRight">
-      <div id="weaponSlots">
-        <div class="slot-badge active" id="slot1">[1] 주무기</div>
-        <div class="slot-badge" id="slot2">[2] 보조무기</div>
-        <div class="slot-badge" id="slot3">[3] 나이프</div>
-        <div class="slot-badge" id="slot4">[4] 수류탄</div>
-      </div>
-      <div id="ammoBox">
-        <div id="weaponName">AK-47</div>
-        <div><span id="ammoCount">30</span> <span id="ammoReserve">/ 90</span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- AWP 스코프 / 데미지 / 섬광 -->
-  <div id="sniperScope"></div>
-  <div id="damageVignette"></div>
-  <div id="flashOverlay"></div>
-
-  <!-- 구매 상점 (B키) -->
-  <div id="buyMenu">
-    <div class="buy-container">
-      <div class="buy-header">
+    <!-- Top Center: Scoreboard Bar & Round Timer -->
+    <div class="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
+      <div id="hud-ct-alive" class="flex gap-1 bg-slate-950/80 px-2.5 py-1.5 rounded border border-blue-500/30"></div>
+      
+      <div class="cs-panel px-4 py-1.5 rounded flex items-center gap-4 text-center">
         <div>
-          <h2 style="font-size:20px; font-weight:900;">전술 무기 상점 (BUY MENU)</h2>
-          <p style="font-size:12px; color:#94a3b8;">보유 자금: <span id="shopMoney" style="color:#34d399; font-weight:800;">$800</span></p>
+          <div class="text-[10px] text-blue-400 font-bold">CT</div>
+          <div id="hud-ct-score" class="text-xl font-black text-blue-400 leading-none">0</div>
         </div>
-        <button onclick="toggleBuyMenu(false)" style="background:#334155; color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:700;">닫기 [B / ESC]</button>
-      </div>
-      <div class="buy-grid">
-        <div class="buy-col">
-          <h3>주무기 (RIFLES / SNIPER)</h3>
-          <div class="buy-item" onclick="buyItem('ak47', 2700)">
-            <div class="buy-item-top"><span>AK-47</span><span class="buy-price">$2,700</span></div>
-            <div class="buy-desc">강력한 단발 헤드샷 원탭 돌격소총</div>
-          </div>
-          <div class="buy-item" onclick="buyItem('m4a4', 3100)">
-            <div class="buy-item-top"><span>M4A4</span><span class="buy-price">$3,100</span></div>
-            <div class="buy-desc">낮은 반동과 빠른 연사력의 전술 소총</div>
-          </div>
-          <div class="buy-item" onclick="buyItem('awp', 4750)">
-            <div class="buy-item-top"><span>AWP</span><span class="buy-price">$4,750</span></div>
-            <div class="buy-desc">고배율 스코프 장착 대구경 저격소총</div>
-          </div>
+        <div class="border-x border-slate-700 px-3">
+          <div id="hud-timer" class="text-xl font-black tracking-wider text-white leading-none">01:55</div>
+          <div id="hud-phase" class="text-[10px] text-emerald-400 font-bold tracking-widest mt-0.5">BUY TIME</div>
         </div>
-        <div class="buy-col">
-          <h3>보조무기 (PISTOLS)</h3>
-          <div class="buy-item" onclick="buyItem('deagle', 700)">
-            <div class="buy-item-top"><span>Desert Eagle</span><span class="buy-price">$700</span></div>
-            <div class="buy-desc">높은 파괴력의 대구경 핸드캐논</div>
-          </div>
-          <div class="buy-item" onclick="buyItem('usp', 200)">
-            <div class="buy-item-top"><span>USP-S / Glock</span><span class="buy-price">$200</span></div>
-            <div class="buy-desc">정밀 사격용 기본 전술 권총</div>
-          </div>
-        </div>
-        <div class="buy-col">
-          <h3>장비 및 투척류 (GEAR)</h3>
-          <div class="buy-item" onclick="buyItem('armor', 1000)">
-            <div class="buy-item-top"><span>방탄복 + 헬멧</span><span class="buy-price">$1,000</span></div>
-            <div class="buy-desc">피격 데미지 감소 및 헤드샷 보호</div>
-          </div>
-          <div class="buy-item" onclick="buyItem('he', 300)">
-            <div class="buy-item-top"><span>HE 고폭 수류탄</span><span class="buy-price">$300</span></div>
-            <div class="buy-desc">광역 폭발 데미지 투척 무기</div>
-          </div>
-          <div class="buy-item" onclick="buyItem('flash', 200)">
-            <div class="buy-item-top"><span>섬광탄 (Flashbang)</span><span class="buy-price">$200</span></div>
-            <div class="buy-desc">시야를 일시적으로 마비시키는 전술탄</div>
-          </div>
+        <div>
+          <div class="text-[10px] text-amber-400 font-bold">T</div>
+          <div id="hud-t-score" class="text-xl font-black text-amber-400 leading-none">0</div>
         </div>
       </div>
+
+      <div id="hud-t-alive" class="flex gap-1 bg-slate-950/80 px-2.5 py-1.5 rounded border border-amber-500/30"></div>
+    </div>
+
+    <!-- Bomb Planted Alert Banner -->
+    <div id="bomb-banner" class="hidden absolute top-24 left-1/2 -translate-x-1/2 bg-red-600/95 border border-red-300 px-5 py-1.5 rounded-full shadow-lg animate-pulse flex items-center gap-2">
+      <span class="text-lg">💣</span>
+      <span class="font-bold text-sm tracking-wider text-white">C4 폭탄이 설치되었습니다! (<span id="bomb-site-label">A</span> 사이트)</span>
+    </div>
+
+    <!-- Top Right: Killfeed -->
+    <div id="killfeed" class="absolute top-4 right-4 flex flex-col items-end gap-1.5 max-w-sm"></div>
+
+    <!-- Center Action Prompt / Progress Bar -->
+    <div id="action-prompt" class="hidden absolute top-[62%] left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
+      <div id="action-text" class="bg-slate-950/85 text-amber-300 px-3.5 py-1 rounded text-sm font-bold border border-amber-500/40">
+        [E] 키를 길게 눌러 C4 설치
+      </div>
+      <div id="action-bar-wrap" class="hidden w-56 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-600">
+        <div id="action-bar-fill" class="h-full bg-amber-400 w-0 transition-none"></div>
+      </div>
+    </div>
+
+    <!-- Round End Banner -->
+    <div id="round-banner" class="hidden absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 cs-panel px-10 py-5 rounded-xl text-center border-2 border-amber-400/60">
+      <div id="round-winner-title" class="text-3xl font-black tracking-wider text-amber-400 mb-1">TERRORISTS WIN</div>
+      <div id="round-winner-sub" class="text-sm text-slate-300">적 섬멸 완료 • 다음 라운드 준비 중...</div>
+    </div>
+
+    <!-- Bottom Left: Money, Health & Armor -->
+    <div class="absolute bottom-5 left-5 flex flex-col gap-2">
+      <div class="bg-slate-950/85 border border-emerald-500/40 px-3.5 py-1.5 rounded-lg w-fit flex items-center gap-2">
+        <span class="text-emerald-400 font-black text-xl">$<span id="hud-money">800</span></span>
+        <span id="buy-zone-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">[B] 상점 / [F] 무기 살펴보기</span>
+      </div>
+
+      <div class="cs-panel px-5 py-3 rounded-xl flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl text-red-400">✚</span>
+          <div>
+            <div id="hud-hp" class="text-3xl font-black leading-none text-white">100</div>
+            <div class="w-24 h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
+              <div id="hud-hp-bar" class="h-full bg-emerald-400 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-8 w-[1px] bg-slate-700"></div>
+
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl text-sky-400">🛡️</span>
+          <div>
+            <div class="flex items-baseline gap-1">
+              <span id="hud-armor" class="text-3xl font-black leading-none text-sky-300">0</span>
+              <span id="hud-helmet" class="text-xs font-bold text-amber-400 hidden">+헬멧</span>
+            </div>
+            <div class="w-20 h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
+              <div id="hud-armor-bar" class="h-full bg-sky-400 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon Slots & Ammo -->
+    <div class="absolute bottom-5 right-5 flex flex-col items-end gap-2">
+      <div id="hud-slots" class="flex flex-col items-end gap-1 text-xs font-bold">
+        <div id="slot-1" class="px-3 py-1 rounded bg-slate-900/85 border border-slate-700 text-slate-400">[1] 주무기 없음</div>
+        <div id="slot-2" class="px-3 py-1 rounded bg-slate-900/85 border border-slate-700 text-slate-200">[2] GLOCK-18</div>
+        <div id="slot-3" class="px-3 py-1 rounded bg-slate-900/85 border border-slate-700 text-slate-400">[3] 카람빗 전술 단검</div>
+        <div id="slot-4" class="px-3 py-1 rounded bg-slate-900/85 border border-slate-700 text-slate-400">[4] 투척물 없음</div>
+      </div>
+
+      <div class="cs-panel px-5 py-3 rounded-xl flex items-baseline gap-2">
+        <span id="hud-weapon-name" class="text-xs font-bold text-amber-400 mr-3 uppercase tracking-wider">GLOCK-18</span>
+        <span id="hud-ammo-mag" class="text-4xl font-black text-white leading-none">20</span>
+        <span class="text-slate-500 font-bold text-xl">/</span>
+        <span id="hud-ammo-res" class="text-xl font-bold text-slate-400 leading-none">120</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUY MENU MODAL (B KEY) -->
+  <div id="buy-menu" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-30 hidden flex items-center justify-center p-4">
+    <div class="cs-panel w-full max-w-4xl rounded-2xl p-6 border border-slate-600/70">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-4 mb-5">
+        <div>
+          <h2 class="text-2xl font-black tracking-wider text-white flex items-center gap-2">
+            🛒 전술 무기 상점 <span class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded">CS2 BUY MENU</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">클릭하여 무기와 방어구를 구매하세요. [B] 또는 [ESC]로 닫기</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-400">보유 자금</div>
+          <div class="text-3xl font-black text-emerald-400">$<span id="buy-money">800</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Column 1: Gear & Pistols -->
+        <div class="flex flex-col gap-2.5">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1">방어구 & 장비</div>
+          <button onclick="game.buyItem('kevlar')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>방탄복 (Kevlar)</span><span class="text-emerald-400">$650</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">몸통 피격 데미지 대폭 감소</div>
+          </button>
+          <button onclick="game.buyItem('helmet')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>방탄복 + 헬멧</span><span class="text-emerald-400">$1000</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">헤드샷 방호 + 몸통 방호</div>
+          </button>
+          <button id="btn-buy-kit" onclick="game.buyItem('kit')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-blue-500/50 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm text-blue-300"><span>해체 키트 (CT 전용)</span><span class="text-emerald-400">$400</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">C4 해체 시간 50% 단축 (3.5초)</div>
+          </button>
+
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1 mt-2">권총 (PISTOLS)</div>
+          <button onclick="game.buyItem('deagle')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>Desert Eagle</span><span class="text-emerald-400">$700</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">크롬 슬라이드 핸드캐논 • 원탭 가능</div>
+          </button>
+        </div>
+
+        <!-- Column 2: SMG -->
+        <div class="flex flex-col gap-2.5">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1">기관단총 (SMGs)</div>
+          <button onclick="game.buyItem('mp9')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>MP9 Tactical</span><span class="text-emerald-400">$1250</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">빠른 연사력 & 이동 정확도 • 킬 보상 $600</div>
+          </button>
+          <button onclick="game.buyItem('p90')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>P90</span><span class="text-emerald-400">$2350</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">50발 대용량 탄창 • 러쉬 제압용</div>
+          </button>
+        </div>
+
+        <!-- Column 3: Rifles & Sniper -->
+        <div class="flex flex-col gap-2.5">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1">돌격소총 & 저격총</div>
+          <button onclick="game.buyItem('ak47')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm text-amber-300"><span>AK-47</span><span class="text-emerald-400">$2700</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">헬멧 관통 헤드샷 즉사 • 높은 반동</div>
+          </button>
+          <button onclick="game.buyItem('m4a4')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-blue-500/40 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm text-blue-300"><span>M4A4</span><span class="text-emerald-400">$3100</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">홀로그램 조준경 • 안정적 반동 제어</div>
+          </button>
+          <button onclick="game.buyItem('awp')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-purple-500/50 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm text-purple-300"><span>AWP (저격총)</span><span class="text-emerald-400">$4750</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">우클릭 스코프 줌 • 상체 피격 시 즉사</div>
+          </button>
+        </div>
+
+        <!-- Column 4: Grenades -->
+        <div class="flex flex-col gap-2.5">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-1">투척 무기 (GRENADES)</div>
+          <button onclick="game.buyItem('he')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>💥 고폭 수류탄 (HE)</span><span class="text-emerald-400">$300</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">광역 폭발 데미지</div>
+          </button>
+          <button onclick="game.buyItem('smoke')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>☁️ 연막탄 (Smoke)</span><span class="text-emerald-400">$300</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">시야 차단 및 적 조준 방해</div>
+          </button>
+          <button onclick="game.buyItem('flash')" class="cs-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-600 p-3 rounded-lg text-left">
+            <div class="flex justify-between font-bold text-sm"><span>⚡ 섬광탄 (Flash)</span><span class="text-emerald-400">$200</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">적의 시야를 일시적으로 실명시킴</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-between items-center pt-4 border-t border-slate-800">
+        <div id="buy-msg" class="text-sm font-bold text-amber-400"></div>
+        <button onclick="game.toggleBuyMenu(false)" class="cs-btn bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-2 rounded-lg">
+          전투 복귀 (ESC)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB SCOREBOARD -->
+  <div id="scoreboard" class="fixed inset-0 bg-slate-950/65 z-30 hidden flex items-center justify-center p-4 pointer-events-none">
+    <div class="cs-panel w-full max-w-3xl rounded-xl p-5">
+      <div class="flex justify-between items-center mb-3 border-b border-slate-700 pb-2">
+        <span class="font-black text-lg tracking-wider text-amber-400">DE_DUST2 // 5v5 COMPETITIVE</span>
+        <span id="sb-target-rounds" class="text-xs text-slate-400">FIRST TO 7 ROUNDS</span>
+      </div>
+      <div class="grid grid-cols-1 gap-4">
+        <div>
+          <div class="ct-bg px-3 py-1.5 rounded-t font-bold text-sm flex justify-between">
+            <span>COUNTER-TERRORISTS (대테러부대)</span>
+            <span id="sb-ct-score">0</span>
+          </div>
+          <div id="sb-ct-list" class="bg-slate-900/90 divide-y divide-slate-800 text-xs"></div>
+        </div>
+        <div>
+          <div class="t-bg px-3 py-1.5 rounded-t font-bold text-sm flex justify-between">
+            <span>TERRORISTS (테러리스트)</span>
+            <span id="sb-t-score">0</span>
+          </div>
+          <div id="sb-t-list" class="bg-slate-900/90 divide-y divide-slate-800 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE / RESUME OVERLAY -->
+  <div id="pause-menu" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+    <div class="cs-panel max-w-md w-full rounded-2xl p-6 text-center">
+      <h2 class="text-2xl font-black text-white mb-2">일시 정지 (PAUSED)</h2>
+      <p class="text-xs text-slate-400 mb-5">마우스 감도 및 봇 난이도를 실시간으로 변경할 수 있습니다.</p>
+      
+      <div class="mb-4 text-left bg-slate-900/80 p-3.5 rounded-lg border border-slate-800">
+        <div class="flex justify-between text-xs font-bold mb-1">
+          <span>마우스 감도 (Sensitivity)</span>
+          <span id="sens-val" class="text-amber-400">1.0</span>
+        </div>
+        <input id="sens-slider" type="range" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-amber-400">
+      </div>
+
+      <div class="mb-5 text-left bg-slate-900/80 p-3.5 rounded-lg border border-slate-800">
+        <div class="text-xs font-bold mb-2">봇 AI 난이도 실시간 변경</div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button onclick="changeLiveDiff('easy')" class="py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300">쉬움</button>
+          <button onclick="changeLiveDiff('normal')" class="py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300">보통</button>
+          <button onclick="changeLiveDiff('hard')" class="py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300">어려움</button>
+          <button onclick="changeLiveDiff('pro')" class="py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-rose-400">프로</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button onclick="game.resumeGame()" class="cs-btn bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg">
+          ▶ 게임 계속하기 (클릭)
+        </button>
+        <button onclick="location.reload()" class="cs-btn bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-lg text-sm">
+          메인 로비로 돌아가기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU / LOBBY SCREEN -->
+  <div id="main-menu" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-[#141b29] z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="cs-panel max-w-4xl w-full rounded-2xl p-6 md:p-8 border border-slate-700/80">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800 pb-5 mb-6 gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-400 text-xs font-bold px-3 py-1 rounded-full mb-2">
+            <span>⚡ DUST II FULL MAP</span> • <span>HUMAN-LIKE AI</span> • <span>3D VIEWMODELS</span>
+          </div>
+          <h1 class="text-3xl md:text-5xl font-black tracking-tight text-white">
+            CS2: <span class="text-amber-400">DUST II TACTICAL</span> OPS
+          </h1>
+          <p class="text-slate-400 text-sm mt-1">더스트2 대형 전술 맵과 정밀 3D 무기 모델링이 탑재된 단일 HTML FPS</p>
+        </div>
+        <button onclick="document.getElementById('gh-guide').classList.toggle('hidden')" class="cs-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 px-4 py-2 rounded-lg text-xs font-bold text-sky-300 flex items-center gap-2">
+          <span>🐙 GitHub Pages 배포 가이드</span>
+        </button>
+      </div>
+
+      <!-- Collapsible GitHub Guide -->
+      <div id="gh-guide" class="hidden mb-6 bg-slate-950/90 border border-sky-500/40 rounded-xl p-4 text-xs text-slate-300 leading-relaxed">
+        <div class="font-bold text-sky-400 text-sm mb-1.5">🚀 GitHub Pages에 1분 만에 무료 호스팅하는 방법</div>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>GitHub에서 새 저장소(Repository)를 생성합니다. (예: <code class="text-amber-300">cs2-dust2</code>)</li>
+          <li>이 전체 HTML 코드를 복사하여 <code class="text-amber-300">index.html</code> 이름으로 저장소에 업로드합니다.</li>
+          <li>저장소 상단 메뉴의 <b>Settings → Pages</b>로 이동해 <b>Branch</b>를 <code class="text-emerald-400">main</code>으로 저장하면 즉시 웹에서 실행됩니다.</li>
+        </ol>
+      </div>
+
+      <!-- Team & Difficulty Selection -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- Team Choice -->
+        <div>
+          <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">1. 진영 선택 (SELECT TEAM)</label>
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <button id="select-ct" onclick="selectTeam('CT')" class="cs-btn p-4 rounded-xl border-2 border-blue-500 bg-blue-950/50 text-left transition-all">
+              <div class="text-2xl mb-1">🛡️</div>
+              <div class="font-black text-blue-400 text-lg">CT (대테러부대)</div>
+              <div class="text-[11px] text-slate-300 mt-1">A 롱 · 캣워크 · B 사이트 방어 및 C4 해체</div>
+            </button>
+            <button id="select-t" onclick="selectTeam('T')" class="cs-btn p-4 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-left transition-all opacity-75 hover:opacity-100">
+              <div class="text-2xl mb-1">💣</div>
+              <div class="font-black text-amber-400 text-lg">T (테러리스트)</div>
+              <div class="text-[11px] text-slate-300 mt-1">A 롱 / 숏 / B 터널 돌파 및 C4 폭탄 설치</div>
+            </button>
+          </div>
+
+          <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">매치 라운드 길이</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="len-short" onclick="selectMatchLen(4)" class="cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400">단판 (4승 선취)</button>
+            <button id="len-mid" onclick="selectMatchLen(7)" class="cs-btn py-2 rounded-lg border border-amber-400 bg-amber-500/20 text-xs font-bold text-amber-300">표준 (7승 선취)</button>
+            <button id="len-long" onclick="selectMatchLen(13)" class="cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400">경쟁 (13승 선취)</button>
+          </div>
+        </div>
+
+        <!-- Bot Difficulty & Controls -->
+        <div>
+          <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">2. 인간형 AI 봇 난이도 (반응 속도 · 점사 · 무빙)</label>
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            <button id="diff-easy" onclick="selectDiff('easy')" class="cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400">쉬움</button>
+            <button id="diff-normal" onclick="selectDiff('normal')" class="cs-btn py-2 rounded-lg border border-amber-400 bg-amber-500/20 text-xs font-bold text-amber-300">보통</button>
+            <button id="diff-hard" onclick="selectDiff('hard')" class="cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400">어려움</button>
+            <button id="diff-pro" onclick="selectDiff('pro')" class="cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400">프로</button>
+          </div>
+          <div id="diff-desc" class="text-[11px] text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-3 py-1.5 mb-3">
+            ✔️ 보통 (Normal): 반응 속도 0.45초 • 2~3발 점사 • 자연스러운 조준 흔들림 적용
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 text-[11px] text-slate-300 grid grid-cols-2 gap-x-4 gap-y-1">
+            <div><span class="text-amber-400 font-bold">WASD</span> : 이동 / <span class="text-amber-400 font-bold">Space</span> : 점프</div>
+            <div><span class="text-amber-400 font-bold">Shift</span> : 걷기 / <span class="text-amber-400 font-bold">Ctrl(C)</span> : 앉기</div>
+            <div><span class="text-amber-400 font-bold">좌클릭</span> : 사격 / <span class="text-amber-400 font-bold">우클릭</span> : AWP 줌</div>
+            <div><span class="text-amber-400 font-bold">B</span> : 상점 / <span class="text-amber-400 font-bold">F</span> : 무기 살펴보기</div>
+            <div><span class="text-amber-400 font-bold">1~4</span> : 무기 교체 / <span class="text-amber-400 font-bold">E</span> : C4 설치·해체</div>
+            <div><span class="text-amber-400 font-bold">R</span> : 재장전 / <span class="text-amber-400 font-bold">Tab</span> : 점수판</div>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="startMatch()" class="cs-btn w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xl tracking-wider shadow-lg shadow-amber-500/20">
+        ⚔️ DE_DUST2 5v5 매치 시작하기
+      </button>
     </div>
   </div>
 
 <script>
-/* ==========================================================================
-   1. 전역 상태 & 난이도 설정
-   ========================================================================== */
-let selectedTeam = 'CT';
-let selectedDifficulty = 'NORMAL';
+/**
+ * ============================================================================
+ * 1. PROCEDURAL WEB AUDIO ENGINE (Zero External Audio Files)
+ * ============================================================================
+ */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+  }
 
-const DIFF_CONFIG = {
-  EASY:   { reactionTime: 0.72, aimError: 0.14, headshotChance: 0.06, fireInterval: 0.34, moveSpeed: 5.5 },
-  NORMAL: { reactionTime: 0.44, aimError: 0.08, headshotChance: 0.14, fireInterval: 0.24, moveSpeed: 6.8 },
-  HARD:   { reactionTime: 0.26, aimError: 0.04, headshotChance: 0.25, fireInterval: 0.17, moveSpeed: 7.8 }
-};
-
-function selectTeam(team) {
-  selectedTeam = team;
-  document.getElementById('btnCT').className = 'select-btn' + (team === 'CT' ? ' active-ct' : '');
-  document.getElementById('btnT').className = 'select-btn' + (team === 'T' ? ' active-t' : '');
-}
-
-function selectDiff(diff) {
-  selectedDifficulty = diff;
-  document.getElementById('diffEasy').className = 'select-btn' + (diff === 'EASY' ? ' active-diff' : '');
-  document.getElementById('diffNormal').className = 'select-btn' + (diff === 'NORMAL' ? ' active-diff' : '');
-  document.getElementById('diffHard').className = 'select-btn' + (diff === 'HARD' ? ' active-diff' : '');
-}
-
-/* ==========================================================================
-   2. Web Audio API 절차적 전술 사운드 엔진
-   ========================================================================== */
-const AudioEngine = {
-  ctx: null,
   init() {
-    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-  },
-  playGunshot(type) {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    // 노이즈 버스트 (총성)
-    const bufferSize = this.ctx.sampleRate * (type === 'awp' ? 0.45 : 0.18);
+    if (!this.ctx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContext();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  createNoiseBuffer(duration = 0.5) {
+    const bufferSize = this.ctx.sampleRate * duration;
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * (type === 'awp' ? 0.28 : 0.18)));
+      data[i] = Math.random() * 2 - 1;
     }
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
+    return buffer;
+  }
 
+  playGunshot(weaponId, distance = 0) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const atten = Math.max(0.04, 1 - distance / 135);
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(weaponId === 'awp' ? 0.72 : 0.25);
     const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(type === 'awp' ? 1400 : (type === 'ak47' ? 1900 : 2400), now);
-    filter.frequency.exponentialRampToValueAtTime(180, now + (type === 'awp' ? 0.4 : 0.16));
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(
+      weaponId === 'awp' ? 520 : (weaponId === 'ak47' ? 920 : (weaponId === 'deagle' ? 840 : 1320)),
+      now
+    );
+    filter.Q.value = weaponId === 'awp' ? 0.65 : 1.1;
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(type === 'awp' ? 0.55 : 0.35, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + (type === 'awp' ? 0.42 : 0.17));
+    const vol = (weaponId === 'awp' ? 0.68 : (weaponId === 'ak47' ? 0.44 : 0.32)) * atten;
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (weaponId === 'awp' ? 0.6 : 0.19));
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
     noise.start(now);
 
-    // 저음 펀치감
     const osc = this.ctx.createOscillator();
     const oscGain = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(type === 'awp' ? 130 : 165, now);
-    osc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
-    oscGain.gain.setValueAtTime(0.4, now);
-    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+    osc.frequency.setValueAtTime(weaponId === 'awp' ? 130 : 185, now);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.13);
+    oscGain.gain.setValueAtTime(vol * 0.9, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
     osc.connect(oscGain);
     oscGain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.14);
-  },
-  playHeadshot() {
+    osc.stop(now + 0.16);
+  }
+
+  playKnifeSlash() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(0.15);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(1900, now);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+  }
+
+  playHeadshotDink() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(1150, now);
-    osc.frequency.exponentialRampToValueAtTime(1750, now + 0.09);
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(2350, now + 0.06);
+    gain.gain.setValueAtTime(0.38, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.13);
-  },
-  playBeep(freq = 920) {
+    osc.stop(now + 0.2);
+  }
+
+  playHitMarker() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'square';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
+    osc.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.09);
-  },
-  playExplosion() {
+    osc.stop(now + 0.06);
+  }
+
+  playReload() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const bufferSize = this.ctx.sampleRate * 0.9;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
-    }
+    [0, 0.55].forEach((offset, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(idx === 0 ? 480 : 790, now + offset);
+      gain.gain.setValueAtTime(0.13, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.09);
+    });
+  }
+
+  playFootstep() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
     const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = this.createNoiseBuffer(0.08);
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.value = 310;
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.65, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.88);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
     noise.start(now);
   }
-};
 
-/* ==========================================================================
-   3. Three.js 씬 & 절차적 텍스처 생성
-   ========================================================================== */
-const canvas = document.getElementById('gameCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  playBombBeep() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2450, now);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcbd5e1);
-scene.fog = new THREE.FogExp2(0xd6c7b2, 0.0045);
+  playExplosion() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(1.4);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(420, now);
+    filter.frequency.exponentialRampToValueAtTime(45, now + 1.3);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.85, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+  }
 
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 400);
-scene.add(camera);
+  playBuy() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.setValueAtTime(990, now + 0.06);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+}
 
-// 조명 (Dust2 사막 태양광)
-const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x92785c, 0.78);
-scene.add(hemiLight);
+const sfx = new SoundEngine();
 
-const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.05);
-dirLight.position.set(60, 110, 45);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 2048;
-dirLight.shadow.mapSize.height = 2048;
-dirLight.shadow.camera.near = 10;
-dirLight.shadow.camera.far = 260;
-const d = 115;
-dirLight.shadow.camera.left = -d;
-dirLight.shadow.camera.right = d;
-dirLight.shadow.camera.top = d;
-dirLight.shadow.camera.bottom = -d;
-scene.add(dirLight);
-
-// 절차적 텍스처 생성기
-function makeTexture(type, labelText = '') {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
+/**
+ * ============================================================================
+ * 2. PROCEDURAL TEXTURES GENERATOR (Dust II Sandstone, Crates, Graffiti, Concrete)
+ * ============================================================================
+ */
+function createProceduralTexture(type, label = '') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
 
   if (type === 'sand') {
-    ctx.fillStyle = '#c8b08a';
+    ctx.fillStyle = '#d2ba91';
     ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 3500; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(90,70,45,0.12)';
-      ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+    for (let i = 0; i < 4200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(155,125,85,0.22)' : 'rgba(255,246,222,0.24)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    // Subtle cobblestone pattern
+    ctx.strokeStyle = 'rgba(140,115,80,0.12)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y < 256; y += 32) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
     }
   } else if (type === 'wall') {
-    ctx.fillStyle = '#d6c19c';
+    ctx.fillStyle = '#dfd0b4';
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#bba27a';
+    // Decorative lower trim
+    ctx.fillStyle = '#c4b191';
+    ctx.fillRect(0, 200, 256, 56);
+    ctx.strokeStyle = 'rgba(130, 105, 75, 0.35)';
+    ctx.lineWidth = 2;
     for (let y = 0; y < 256; y += 32) {
-      ctx.fillRect(0, y, 256, 2);
-      for (let x = (y % 64 === 0 ? 0 : 32); x < 256; x += 64) {
-        ctx.fillRect(x, y, 2, 32);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      const offset = (y / 32) % 2 === 0 ? 0 : 32;
+      for (let x = offset; x < 256; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
       }
     }
-    for (let i = 0; i < 1800; i++) {
-      ctx.fillStyle = 'rgba(80,60,40,0.08)';
-      ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+    for (let i = 0; i < 2000; i++) {
+      ctx.fillStyle = 'rgba(90,70,50,0.08)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+    }
+    if (label) {
+      ctx.fillStyle = 'rgba(195, 32, 32, 0.88)';
+      ctx.font = 'bold 104px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 128, 120);
+      ctx.strokeStyle = 'rgba(195, 32, 32, 0.88)';
+      ctx.lineWidth = 9;
+      ctx.strokeRect(32, 28, 192, 184);
     }
   } else if (type === 'crate') {
-    ctx.fillStyle = '#8b5a2b';
+    ctx.fillStyle = '#a47441';
     ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#5c3816';
+    ctx.strokeStyle = '#5a3a1c';
     ctx.lineWidth = 14;
     ctx.strokeRect(7, 7, 242, 242);
     ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(256, 256);
-    ctx.moveTo(256, 0); ctx.lineTo(0, 256);
+    ctx.moveTo(14, 14); ctx.lineTo(242, 242);
+    ctx.moveTo(242, 14); ctx.lineTo(14, 242);
     ctx.stroke();
-  } else if (type === 'site') {
-    ctx.fillStyle = '#b89f78';
+    // Metal corner brackets
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(0, 0, 26, 26);
+    ctx.fillRect(230, 0, 26, 26);
+    ctx.fillRect(0, 230, 26, 26);
+    ctx.fillRect(230, 230, 26, 26);
+  } else if (type === 'door') {
+    ctx.fillStyle = '#485a47';
     ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 12;
-    ctx.strokeRect(16, 16, 224, 224);
-    ctx.fillStyle = '#dc2626';
-    ctx.font = 'bold 130px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(labelText, 128, 138);
-  } else if (type === 'woodDoor') {
-    ctx.fillStyle = '#5e3a22';
+    ctx.strokeStyle = '#253024';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 246);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(20, 20, 95, 216);
+    ctx.fillRect(140, 20, 95, 216);
+  } else if (type === 'concrete') {
+    ctx.fillStyle = '#8b929a';
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#3f2514';
-    for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 0, 3, 256);
-    ctx.fillStyle = '#27272a';
-    ctx.fillRect(0, 40, 256, 14);
-    ctx.fillRect(0, 200, 256, 14);
+    for (let i = 0; i < 2400; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(40,45,50,0.14)' : 'rgba(220,225,230,0.14)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+  } else if (type === 'barrel') {
+    ctx.fillStyle = '#2b547e';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(0, 75, 256, 16);
+    ctx.fillRect(0, 165, 256, 16);
   }
 
-  const tex = new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
 
-const sandTex = makeTexture('sand'); sandTex.repeat.set(36, 36);
-const wallTex = makeTexture('wall'); wallTex.repeat.set(3, 1);
-const crateTex = makeTexture('crate');
-const woodDoorTex = makeTexture('woodDoor');
-const siteATex = makeTexture('site', 'A');
-const siteBTex = makeTexture('site', 'B');
+/**
+ * ============================================================================
+ * 3. WEAPON DATABASE & HUMAN-LIKE BOT DIFFICULTY PROFILES
+ * ============================================================================
+ */
+const WEAPONS = {
+  knife: {
+    id: 'knife', name: '카람빗 전술 단검', slot: 3, damage: 55, hsMult: 2.0,
+    fireRate: 0.45, auto: false, magSize: 0, reserve: 0, reloadTime: 0,
+    recoil: 0, spread: 0, range: 3.3, killReward: 1500
+  },
+  glock: {
+    id: 'glock', name: 'GLOCK-18', slot: 2, damage: 26, hsMult: 3.5,
+    fireRate: 0.16, auto: false, magSize: 20, reserve: 120, reloadTime: 1.6,
+    recoil: 0.022, spread: 0.015, range: 110, killReward: 300
+  },
+  deagle: {
+    id: 'deagle', name: 'DESERT EAGLE', slot: 2, damage: 58, hsMult: 3.8,
+    fireRate: 0.34, auto: false, magSize: 7, reserve: 35, reloadTime: 1.8,
+    recoil: 0.065, spread: 0.012, range: 130, killReward: 300
+  },
+  mp9: {
+    id: 'mp9', name: 'MP9 TACTICAL', slot: 1, damage: 24, hsMult: 2.8,
+    fireRate: 0.075, auto: true, magSize: 30, reserve: 120, reloadTime: 1.8,
+    recoil: 0.024, spread: 0.022, range: 95, killReward: 600
+  },
+  p90: {
+    id: 'p90', name: 'P90', slot: 1, damage: 25, hsMult: 2.6,
+    fireRate: 0.07, auto: true, magSize: 50, reserve: 100, reloadTime: 2.2,
+    recoil: 0.022, spread: 0.024, range: 100, killReward: 300
+  },
+  ak47: {
+    id: 'ak47', name: 'AK-47', slot: 1, damage: 36, hsMult: 4.0,
+    fireRate: 0.1, auto: true, magSize: 30, reserve: 90, reloadTime: 2.1,
+    recoil: 0.042, spread: 0.014, range: 155, killReward: 300
+  },
+  m4a4: {
+    id: 'm4a4', name: 'M4A4', slot: 1, damage: 32, hsMult: 3.3,
+    fireRate: 0.09, auto: true, magSize: 30, reserve: 90, reloadTime: 2.0,
+    recoil: 0.031, spread: 0.012, range: 155, killReward: 300
+  },
+  awp: {
+    id: 'awp', name: 'AWP', slot: 1, damage: 115, hsMult: 3.5,
+    fireRate: 1.35, auto: false, magSize: 5, reserve: 30, reloadTime: 2.6,
+    recoil: 0.09, spread: 0.002, range: 210, killReward: 100
+  }
+};
 
-/* ==========================================================================
-   4. 대형 Dust2 전술 맵 & 조형물 건설
-   ========================================================================== */
-const colliders = []; // { minX, maxX, minZ, maxZ, maxY }
-const mapVisualRects = []; // 레이더 미니맵용
+// Human-like AI behavior tuning (Eliminates instant aimbot!)
+const BOT_DIFFICULTIES = {
+  easy: {
+    label: '쉬움 (Recruit)',
+    desc: '✔️ 쉬움 (Recruit): 반응 속도 0.68초 • 넓은 탄퍼짐 • 초보자 연습용',
+    reactionDelay: 0.68,
+    turnSpeed: 3.4,
+    accuracy: 0.24,
+    hsChance: 0.06,
+    aimWobble: 1.45,
+    burstLen: 2,
+    burstPause: 0.65
+  },
+  normal: {
+    label: '보통 (Veteran)',
+    desc: '✔️ 보통 (Veteran): 반응 속도 0.45초 • 2~3발 점사 • 자연스러운 조준 흔들림 적용',
+    reactionDelay: 0.45,
+    turnSpeed: 5.2,
+    accuracy: 0.38,
+    hsChance: 0.13,
+    aimWobble: 0.95,
+    burstLen: 3,
+    burstPause: 0.45
+  },
+  hard: {
+    label: '어려움 (Master)',
+    desc: '✔️ 어려움 (Master): 반응 속도 0.31초 • 스트레이핑 무빙 사격 • 정밀 점사',
+    reactionDelay: 0.31,
+    turnSpeed: 7.5,
+    accuracy: 0.54,
+    hsChance: 0.22,
+    aimWobble: 0.55,
+    burstLen: 4,
+    burstPause: 0.32
+  },
+  pro: {
+    label: '프로 (Global)',
+    desc: '✔️ 프로 (Global): 반응 속도 0.22초 • 빠른 카운터 스트레이핑 및 헤드라인 제어',
+    reactionDelay: 0.22,
+    turnSpeed: 10.5,
+    accuracy: 0.68,
+    hsChance: 0.32,
+    aimWobble: 0.32,
+    burstLen: 4,
+    burstPause: 0.24
+  }
+};
 
-function addBox(x, y, z, w, h, d, mat, isSolid = true, radarColor = '#8c785b') {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
+/**
+ * ============================================================================
+ * 4. EXPANDED DUST II MAP ZONES, SITES & WAYPOINT NETWORK (160x160 Arena)
+ * ============================================================================
+ */
+const MAP_ZONES = [
+  { name: 'T SPAWN (테러리스트 스폰)', x: 0, z: 62, r: 18 },
+  { name: 'OUTSIDE LONG / A DOORS', x: 34, z: 42, r: 16 },
+  { name: 'LONG A (A 롱 직선도로)', x: 54, z: 4, r: 22 },
+  { name: 'A RAMP / GOOSE', x: 52, z: -34, r: 14 },
+  { name: 'BOMBSITE A (A 폭탄 사이트)', x: 42, z: -48, r: 16 },
+  { name: 'CATWALK / A SHORT (캣워크)', x: 22, z: -20, r: 16 },
+  { name: 'TOP MID / SUICIDE', x: 0, z: 32, r: 15 },
+  { name: 'MID DOORS & XBOX', x: 0, z: 2, r: 16 },
+  { name: 'CT MID / DOUBLE DOORS', x: 4, z: -28, r: 15 },
+  { name: 'UPPER B TUNNELS (상단 B 터널)', x: -42, z: 16, r: 18 },
+  { name: 'LOWER B TUNNELS (하단 B 터널)', x: -22, z: 6, r: 14 },
+  { name: 'BOMBSITE B (B 폭탄 사이트)', x: -46, z: -44, r: 18 },
+  { name: 'CT SPAWN (대테러부대 스폰)', x: 8, z: -60, r: 18 }
+];
 
-  if (isSolid) {
-    colliders.push({
+const SITE_A = new THREE.Vector3(42, 1.4, -48); // Raised A Platform!
+const SITE_B = new THREE.Vector3(-46, 0, -44);
+
+// Tactical Multi-Node Paths for Human-like Flanking & Rotations
+const T_PATHS = {
+  longA: [
+    new THREE.Vector3(28, 0, 52),
+    new THREE.Vector3(44, 0, 42),
+    new THREE.Vector3(54, 0, 14),
+    new THREE.Vector3(54, 0, -24),
+    new THREE.Vector3(46, 0, -46)
+  ],
+  catwalk: [
+    new THREE.Vector3(6, 0, 34),
+    new THREE.Vector3(8, 0, 8),
+    new THREE.Vector3(20, 0, -14),
+    new THREE.Vector3(26, 0, -38),
+    new THREE.Vector3(40, 0, -48)
+  ],
+  bTunnels: [
+    new THREE.Vector3(-26, 0, 48),
+    new THREE.Vector3(-44, 0, 26),
+    new THREE.Vector3(-46, 0, -6),
+    new THREE.Vector3(-46, 0, -26),
+    new THREE.Vector3(-46, 0, -44)
+  ]
+};
+
+const CT_PATHS = {
+  holdA: [
+    new THREE.Vector3(26, 0, -54),
+    new THREE.Vector3(44, 0, -48),
+    new THREE.Vector3(52, 0, -32)
+  ],
+  holdMidShort: [
+    new THREE.Vector3(10, 0, -46),
+    new THREE.Vector3(18, 0, -34),
+    new THREE.Vector3(24, 0, -22)
+  ],
+  holdB: [
+    new THREE.Vector3(-18, 0, -54),
+    new THREE.Vector3(-38, 0, -50),
+    new THREE.Vector3(-46, 0, -36)
+  ]
+};
+
+/**
+ * ============================================================================
+ * 5. DETAILED 3D WEAPON VIEWMODEL BUILDER
+ * ============================================================================
+ */
+class WeaponViewmodelBuilder {
+  static buildAll(parentGroup) {
+    const models = {};
+
+    const metalDark = new THREE.MeshStandardMaterial({ color: 0x1e242b, metalness: 0.78, roughness: 0.28 });
+    const metalGun = new THREE.MeshStandardMaterial({ color: 0x333c48, metalness: 0.72, roughness: 0.35 });
+    const metalChrome = new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.92, roughness: 0.14 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8c4a20, roughness: 0.65 });
+    const polymerTan = new THREE.MeshStandardMaterial({ color: 0x9c886c, roughness: 0.7 });
+    const oliveMat = new THREE.MeshStandardMaterial({ color: 0x455a28, roughness: 0.55 });
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.95, roughness: 0.05 });
+
+    // --- 1. AK-47 ---
+    const ak = new THREE.Group();
+    const akReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.38), metalDark);
+    akReceiver.position.set(0, 0, -0.15);
+    ak.add(akReceiver);
+
+    const akWoodGuard = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.068, 0.24), woodMat);
+    akWoodGuard.position.set(0, -0.002, -0.45);
+    ak.add(akWoodGuard);
+
+    const akStock = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.26), woodMat);
+    akStock.position.set(0, -0.025, 0.14);
+    akStock.rotation.x = -0.12;
+    ak.add(akStock);
+
+    const akGrip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.11, 0.055), woodMat);
+    akGrip.position.set(0, -0.08, -0.02);
+    akGrip.rotation.x = 0.28;
+    ak.add(akGrip);
+
+    // Curved Banana Magazine
+    const akMagUpper = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.12, 0.075), metalGun);
+    akMagUpper.position.set(0, -0.09, -0.22);
+    akMagUpper.rotation.x = -0.22;
+    ak.add(akMagUpper);
+
+    const akMagLower = new THREE.Mesh(new THREE.BoxGeometry(0.043, 0.12, 0.072), metalGun);
+    akMagLower.position.set(0, -0.19, -0.26);
+    akMagLower.rotation.x = -0.48;
+    ak.add(akMagLower);
+
+    // Gas tube & Barrel & Front Sight
+    const akGas = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), metalGun);
+    akGas.rotation.x = Math.PI / 2;
+    akGas.position.set(0, 0.032, -0.46);
+    ak.add(akGas);
+
+    const akBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 8), metalDark);
+    akBarrel.rotation.x = Math.PI / 2;
+    akBarrel.position.set(0, 0.012, -0.68);
+    ak.add(akBarrel);
+
+    const akSight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.018), metalDark);
+    akSight.position.set(0, 0.032, -0.81);
+    ak.add(akSight);
+
+    models.ak47 = ak;
+
+    // --- 2. M4A4 ---
+    const m4 = new THREE.Group();
+    const m4Rec = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.078, 0.36), metalDark);
+    m4Rec.position.set(0, 0, -0.14);
+    m4.add(m4Rec);
+
+    const m4Rail = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.068, 0.30), metalGun);
+    m4Rail.position.set(0, 0.004, -0.46);
+    m4.add(m4Rail);
+
+    // Holo Sight on top rail
+    const m4Holo = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.042, 0.08), metalDark);
+    m4Holo.position.set(0, 0.058, -0.16);
+    m4.add(m4Holo);
+
+    const m4Stock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.085, 0.25), polymerTan);
+    m4Stock.position.set(0, -0.01, 0.14);
+    m4.add(m4Stock);
+
+    const m4Mag = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.18, 0.07), metalGun);
+    m4Mag.position.set(0, -0.11, -0.23);
+    m4Mag.rotation.x = -0.15;
+    m4.add(m4Mag);
+
+    const m4Barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.28, 8), metalDark);
+    m4Barrel.rotation.x = Math.PI / 2;
+    m4Barrel.position.set(0, 0.008, -0.71);
+    m4.add(m4Barrel);
+
+    models.m4a4 = m4;
+
+    // --- 3. AWP SNIPER RIFLE ---
+    const awp = new THREE.Group();
+    const awpBody = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.085, 0.68), oliveMat);
+    awpBody.position.set(0, -0.01, -0.18);
+    awp.add(awpBody);
+
+    const awpBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.56, 10), metalDark);
+    awpBarrel.rotation.x = Math.PI / 2;
+    awpBarrel.position.set(0, 0.018, -0.75);
+    awp.add(awpBarrel);
+
+    const awpMuzzle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.065), metalGun);
+    awpMuzzle.position.set(0, 0.018, -1.03);
+    awp.add(awpMuzzle);
+
+    // Telescopic Scope + Rings + Blue Lens
+    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.36, 12), metalDark);
+    scopeTube.rotation.x = Math.PI / 2;
+    scopeTube.position.set(0, 0.072, -0.24);
+    awp.add(scopeTube);
+
+    const scopeBell = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.09, 12), metalDark);
+    scopeBell.rotation.x = Math.PI / 2;
+    scopeBell.position.set(0, 0.072, -0.44);
+    awp.add(scopeBell);
+
+    const scopeLens = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), lensMat);
+    scopeLens.position.set(0, 0.072, -0.19);
+    awp.add(scopeLens);
+
+    models.awp = awp;
+
+    // --- 4. MP9 & P90 (Submachine Guns) ---
+    const mp9 = new THREE.Group();
+    const mp9Body = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.085, 0.34), metalGun);
+    mp9Body.position.set(0, 0, -0.22);
+    mp9.add(mp9Body);
+    const mp9Mag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.18, 0.05), metalDark);
+    mp9Mag.position.set(0, -0.11, -0.16);
+    mp9.add(mp9Mag);
+    const mp9Suppressor = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 10), metalDark);
+    mp9Suppressor.rotation.x = Math.PI / 2;
+    mp9Suppressor.position.set(0, 0.015, -0.45);
+    mp9.add(mp9Suppressor);
+    models.mp9 = mp9;
+    models.p90 = mp9.clone();
+
+    // --- 5. DESERT EAGLE & GLOCK ---
+    const deagle = new THREE.Group();
+    const dSlide = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.054, 0.26), metalChrome);
+    dSlide.position.set(0, 0.015, -0.24);
+    deagle.add(dSlide);
+    const dGrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.058), metalDark);
+    dGrip.position.set(0, -0.055, -0.15);
+    dGrip.rotation.x = 0.24;
+    deagle.add(dGrip);
+    models.deagle = deagle;
+
+    const glock = new THREE.Group();
+    const gSlide = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.046, 0.21), metalDark);
+    gSlide.position.set(0, 0.012, -0.22);
+    glock.add(gSlide);
+    const gGrip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.095, 0.05), metalGun);
+    gGrip.position.set(0, -0.048, -0.15);
+    gGrip.rotation.x = 0.22;
+    glock.add(gGrip);
+    models.glock = glock;
+
+    // --- 6. KARAMBIT TACTICAL KNIFE ---
+    const knife = new THREE.Group();
+    const kHandle = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.036, 0.14), metalDark);
+    kHandle.position.set(0, -0.02, -0.16);
+    kHandle.rotation.y = 0.35;
+    knife.add(kHandle);
+    const kRing = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 8, 16), metalChrome);
+    kRing.position.set(0.025, -0.02, -0.08);
+    knife.add(kRing);
+    const kBlade = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.032, 0.15), metalChrome);
+    kBlade.position.set(-0.04, -0.015, -0.28);
+    kBlade.rotation.y = 0.55;
+    knife.add(kBlade);
+    models.knife = knife;
+
+    // --- 7. GRENADE ---
+    const grenade = new THREE.Group();
+    const grenCan = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 12), oliveMat);
+    grenCan.position.set(0, -0.02, -0.22);
+    grenade.add(grenCan);
+    const grenSpoon = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.09, 0.02), metalChrome);
+    grenSpoon.position.set(0.04, -0.01, -0.22);
+    grenade.add(grenSpoon);
+    models.grenade = grenade;
+
+    Object.values(models).forEach(m => {
+      m.position.set(0.23, -0.19, -0.22);
+      m.visible = false;
+      parentGroup.add(m);
+    });
+
+    return models;
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. MAIN GAME ENGINE CLASS
+ * ============================================================================
+ */
+class CS2Game {
+  constructor() {
+    this.playerTeam = 'CT';
+    this.difficulty = 'normal';
+    this.targetRounds = 7;
+    this.sensitivity = 1.0;
+
+    // Match State
+    this.ctScore = 0;
+    this.tScore = 0;
+    this.roundNum = 1;
+    this.phase = 'BUY'; // BUY, LIVE, END
+    this.roundTimer = 115;
+    this.buyTimer = 12;
+    this.matchActive = false;
+
+    // Bomb State
+    this.bombPlanted = false;
+    this.bombTimer = 40;
+    this.bombSite = null;
+    this.bombPos = new THREE.Vector3();
+    this.bombMesh = null;
+    this.beepAccumulator = 0;
+
+    // Player State
+    this.player = {
+      hp: 100,
+      armor: 0,
+      helmet: false,
+      defuseKit: false,
+      money: 800,
+      alive: true,
+      pos: new THREE.Vector3(8, 1.7, -60),
+      vel: new THREE.Vector3(),
+      yaw: 0,
+      pitch: 0,
+      onGround: true,
+      crouching: false,
+      walking: false,
+      currentSlot: 2,
+      inventory: {
+        1: null,
+        2: { ...WEAPONS.glock, mag: 20, res: 120 },
+        3: { ...WEAPONS.knife, mag: 0, res: 0 },
+        4: []
+      },
+      reloading: false,
+      reloadEnd: 0,
+      inspectTimer: 0,
+      lastShot: 0,
+      recoilPitch: 0,
+      recoilYaw: 0,
+      scoped: false,
+      actionProgress: 0,
+      kills: 0,
+      deaths: 0
+    };
+
+    // Input State
+    this.keys = {};
+    this.mouseDown = false;
+    this.pointerLocked = false;
+
+    // Entities & Map Data
+    this.colliders = []; // AABB boxes { minX, maxX, minY, maxY, minZ, maxZ }
+    this.ramps = [];     // Sloped surfaces { minX, maxX, minZ, maxZ, axis, startVal, endVal, startH, endH }
+    this.bots = [];
+    this.tracers = [];
+    this.particles = [];
+    this.shells = [];
+    this.grenades = [];
+    this.smokes = [];
+
+    this.initThree();
+    this.buildDust2Map();
+    this.buildViewmodel();
+    this.bindEvents();
+  }
+
+  initThree() {
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x82b3db);
+    this.scene.fog = new THREE.FogExp2(0xdccbb2, 0.0052);
+
+    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 350);
+    this.camera.rotation.order = 'YXZ';
+    this.scene.add(this.camera);
+
+    const hemi = new THREE.HemisphereLight(0xfff6e5, 0x8c7355, 0.78);
+    this.scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.15);
+    sun.position.set(55, 95, 40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 2048;
+    sun.shadow.mapSize.height = 2048;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 230;
+    const d = 85;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    this.scene.add(sun);
+  }
+
+  addBox(x, y, z, w, h, d, mat, isCollider = true) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+
+    if (isCollider) {
+      this.colliders.push({
+        minX: x - w / 2, maxX: x + w / 2,
+        minY: y - h / 2, maxY: y + h / 2,
+        minZ: z - d / 2, maxZ: z + d / 2
+      });
+    }
+    return mesh;
+  }
+
+  addRamp(x, z, w, d, axis, startVal, endVal, startH, endH, mat) {
+    // Visual sloped mesh
+    const length = Math.abs(endVal - startVal);
+    const heightDiff = endH - startH;
+    const angle = Math.atan2(heightDiff, length);
+    const slopeLen = Math.hypot(length, heightDiff);
+
+    const geo = new THREE.BoxGeometry(
+      axis === 'z' ? w : slopeLen,
+      0.3,
+      axis === 'z' ? slopeLen : d
+    );
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, (startH + endH) / 2 - 0.12, z);
+    if (axis === 'z') {
+      mesh.rotation.x = (endVal > startVal ? -1 : 1) * angle;
+    } else {
+      mesh.rotation.z = (endVal > startVal ? 1 : -1) * angle;
+    }
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+
+    this.ramps.push({
       minX: x - w / 2, maxX: x + w / 2,
       minZ: z - d / 2, maxZ: z + d / 2,
-      maxY: y + h / 2
+      axis, startVal, endVal, startH, endH
     });
-    mapVisualRects.push({ x, z, w, d, color: radarColor });
   }
-  return mesh;
+
+  addBarrel(x, y, z, mat) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.45, 14), mat);
+    mesh.position.set(x, y + 0.725, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+    this.colliders.push({
+      minX: x - 0.55, maxX: x + 0.55,
+      minY: y, maxY: y + 1.45,
+      minZ: z - 0.55, maxZ: z + 0.55
+    });
+  }
+
+  addPalmTree(x, z) {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.9 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b7a37, roughness: 0.8 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 7.5, 8), trunkMat);
+    trunk.position.set(x, 3.75, z);
+    trunk.castShadow = true;
+    this.scene.add(trunk);
+
+    for (let i = 0; i < 6; i++) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 3.2), leafMat);
+      leaf.position.set(x, 7.4, z);
+      leaf.rotation.y = (i * Math.PI) / 3;
+      leaf.rotation.x = 0.35;
+      this.scene.add(leaf);
+    }
+  }
+
+  buildDust2Map() {
+    const sandTex = createProceduralTexture('sand');
+    sandTex.repeat.set(36, 36);
+    const wallTex = createProceduralTexture('wall');
+    wallTex.repeat.set(4, 1);
+    const crateTex = createProceduralTexture('crate');
+    const doorTex = createProceduralTexture('door');
+    const concTex = createProceduralTexture('concrete');
+    const barrelTex = createProceduralTexture('barrel');
+    const siteATex = createProceduralTexture('wall', 'A');
+    const siteBTex = createProceduralTexture('wall', 'B');
+
+    const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+    const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.75 });
+    const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.6, metalness: 0.3 });
+    const concMat = new THREE.MeshStandardMaterial({ map: concTex, roughness: 0.8 });
+    const barrelMat = new THREE.MeshStandardMaterial({ map: barrelTex, roughness: 0.5, metalness: 0.4 });
+    const siteAMat = new THREE.MeshStandardMaterial({ map: siteATex, roughness: 0.8 });
+    const siteBMat = new THREE.MeshStandardMaterial({ map: siteBTex, roughness: 0.8 });
+
+    // 1. Expanded Ground (160 x 160)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), sandMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    // 2. Outer Perimeter Walls (144 x 144 playable boundary)
+    this.addBox(0, 5, -72, 146, 10, 2, wallMat);  // North (Behind A/CT/B)
+    this.addBox(0, 5, 72, 146, 10, 2, wallMat);   // South (Behind T Spawn)
+    this.addBox(-72, 5, 0, 2, 10, 146, wallMat);  // West (Outer B)
+    this.addBox(72, 5, 0, 2, 10, 146, wallMat);   // East (Outer Long A)
+
+    // 3. T SPAWN & OUTSIDE LONG A
+    this.addBox(-16, 4, 54, 18, 8, 3, wallMat);
+    this.addBox(18, 4, 54, 14, 8, 3, wallMat);
+    // Long A Double Doors Building
+    this.addBox(30, 4, 34, 14, 8, 2.5, wallMat);
+    this.addBox(56, 4, 34, 18, 8, 2.5, wallMat);
+    this.addBox(42, 7.2, 34, 12, 2.2, 2.5, wallMat); // Archway header
+    this.addBox(40, 3, 34, 3.2, 6, 0.8, doorMat);    // Long A Door leaf
+
+    // 4. LONG A CORRIDOR & PIT COVER
+    this.addBox(36, 4, 4, 4, 8, 44, wallMat); // Separates Long A from Mid/Catwalk
+    this.addBox(64, 1.2, 18, 3.2, 2.4, 3.2, crateMat); // Blue/Pit cover crate
+    this.addBox(63, 1.0, -8, 2.5, 2.0, 2.5, crateMat);
+    this.addBarrel(41, 0, 12, barrelMat);
+    this.addBarrel(42.2, 0, 13.2, barrelMat);
+
+    // 5. BOMBSITE A (Raised Platform + Ramp + Catwalk + Goose)
+    // Raised A Platform Deck
+    this.addBox(42, 0.7, -50, 26, 1.4, 22, concMat);
+    // Ramp up to A Site from Long A (East side)
+    this.addRamp(58, -44, 6, 14, 'z', -37, -51, 0, 1.4, concMat);
+    // Catwalk / A Short Raised Deck & Ramp from Mid
+    this.addBox(24, 0.7, -36, 10, 1.4, 26, concMat);
+    this.addRamp(24, -18, 10, 10, 'z', -13, -23, 0, 1.4, concMat);
+
+    // A Site Double Stacked Crates & Goose Graffiti
+    this.addBox(68, 3.5, -56, 0.4, 5, 5, siteAMat, false); // 'A' Mural
+    this.addBox(42, 2.5, -45, 2.4, 2.2, 2.4, crateMat);
+    this.addBox(44.5, 2.5, -45, 2.4, 2.2, 2.4, crateMat);
+    this.addBox(43.2, 4.6, -45, 2.1, 2.0, 2.1, crateMat); // Upper crate
+    this.addBox(34, 2.4, -54, 2.6, 2.0, 2.2, crateMat);
+    this.addBarrel(51, 1.4, -55, barrelMat);
+
+    // 6. MID, XBOX & MID DOUBLE DOORS
+    this.addBox(-14, 4, 8, 3, 8, 46, wallMat); // West Mid Wall (separates B Tunnels)
+    this.addBox(14, 4, 16, 3, 8, 34, wallMat); // East Mid Wall
+    // Xbox at Catwalk boost
+    this.addBox(11, 1.15, -12, 2.8, 2.3, 2.8, crateMat);
+    // Mid Double Doors
+    this.addBox(-5.5, 3.2, -16, 8.5, 6.4, 1.4, doorMat);
+    this.addBox(5.5, 3.2, -16, 8.5, 6.4, 1.4, doorMat);
+    this.addBox(0, 7.4, -16, 24, 2.2, 2.2, wallMat); // Mid Archway
+
+    // 7. B TUNNELS & BOMBSITE B
+    // Tunnel Roof & Pillars
+    this.addBox(-44, 6.5, 12, 26, 1.5, 34, wallMat, false);
+    this.addBox(-34, 3.2, 16, 3.5, 6.4, 3.5, wallMat);
+    this.addBox(-54, 3.2, 16, 3.5, 6.4, 3.5, wallMat);
+
+    // B Site Architectural Walls, Window & Car Cover
+    this.addBox(-26, 4, -36, 3, 8, 30, wallMat); // Separates B Site from CT Mid
+    this.addBox(-26, 1.2, -58, 3, 2.4, 14, wallMat); // B Window low wall (jumpable/crouchable)
+    this.addBox(-69, 3.5, -48, 0.4, 5, 5, siteBTex ? siteBMat : wallMat, false); // 'B' Mural
+
+    // B Site Crates & Barrels
+    this.addBox(-46, 1.1, -40, 2.4, 2.2, 2.4, crateMat);
+    this.addBox(-48.5, 1.1, -40, 2.4, 2.2, 2.4, crateMat);
+    this.addBox(-47.2, 3.2, -40, 2.1, 2.0, 2.1, crateMat);
+    this.addBox(-56, 1.1, -26, 3.6, 1.8, 2.2, concMat); // B Car / Armored Barrier
+    this.addBarrel(-36, 0, -48, barrelMat);
+    this.addBarrel(-37.2, 0, -49.2, barrelMat);
+
+    // 8. CT SPAWN & ATMOSPHERIC PALM TREES
+    this.addBox(6, 1.1, -52, 2.8, 2.2, 2.4, crateMat);
+    this.addBox(-6, 1.1, -62, 2.8, 2.2, 2.4, crateMat);
+    this.addPalmTree(22, 58);
+    this.addPalmTree(48, 26);
+    this.addPalmTree(18, -58);
+    this.addPalmTree(-14, 58);
+
+    // Site Target Rings
+    const siteRingGeo = new THREE.RingGeometry(4.4, 4.9, 32);
+    const siteRingMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide });
+    const ringA = new THREE.Mesh(siteRingGeo, siteRingMat);
+    ringA.rotation.x = -Math.PI / 2;
+    ringA.position.set(SITE_A.x, SITE_A.y + 0.03, SITE_A.z);
+    this.scene.add(ringA);
+
+    const ringB = new THREE.Mesh(siteRingGeo, siteRingMat);
+    ringB.rotation.x = -Math.PI / 2;
+    ringB.position.set(SITE_B.x, SITE_B.y + 0.03, SITE_B.z);
+    this.scene.add(ringB);
+  }
+
+  buildViewmodel() {
+    this.vmGroup = new THREE.Group();
+    this.camera.add(this.vmGroup);
+
+    // Tactical gloved hand / sleeve
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.42), sleeveMat);
+    rightArm.position.set(0.25, -0.26, -0.12);
+    rightArm.rotation.x = 0.14;
+    this.vmGroup.add(rightArm);
+
+    const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.065, 0.09), gloveMat);
+    rightHand.position.set(0.23, -0.23, -0.34);
+    this.vmGroup.add(rightHand);
+
+    // Build all 3D Weapon Meshes
+    this.weaponModels = WeaponViewmodelBuilder.buildAll(this.vmGroup);
+
+    // Muzzle Flash Sprite + Dynamic PointLight
+    this.muzzleFlash = new THREE.Mesh(
+      new THREE.ConeGeometry(0.09, 0.25, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0 })
+    );
+    this.muzzleFlash.rotation.x = -Math.PI / 2;
+    this.muzzleFlash.position.set(0.23, -0.17, -1.02);
+    this.vmGroup.add(this.muzzleFlash);
+
+    this.muzzleLight = new THREE.PointLight(0xffaa00, 0, 12);
+    this.muzzleLight.position.set(0.23, -0.15, -0.95);
+    this.vmGroup.add(this.muzzleLight);
+  }
+
+  updateViewmodelAppearance() {
+    Object.values(this.weaponModels).forEach(m => { m.visible = false; });
+    const w = this.getActiveWeapon();
+    if (!w) {
+      if (this.weaponModels.grenade) this.weaponModels.grenade.visible = true;
+      return;
+    }
+    const model = this.weaponModels[w.id] || this.weaponModels.ak47;
+    model.visible = true;
+  }
+
+  bindEvents() {
+    window.addEventListener('resize', () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      this.pointerLocked = (document.pointerLockElement === this.canvas);
+      if (!this.pointerLocked && this.matchActive && document.getElementById('buy-menu').classList.contains('hidden')) {
+        document.getElementById('pause-menu').classList.remove('hidden');
+      }
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!this.pointerLocked || !this.player.alive) return;
+      const scopeMult = this.player.scoped ? 0.34 : 1.0;
+      const sens = 0.0022 * this.sensitivity * scopeMult;
+      this.player.yaw -= e.movementX * sens;
+      this.player.pitch -= e.movementY * sens;
+      this.player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, this.player.pitch));
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (!this.matchActive) return;
+      if (!this.pointerLocked && document.getElementById('buy-menu').classList.contains('hidden') && document.getElementById('pause-menu').classList.contains('hidden')) {
+        this.canvas.requestPointerLock();
+        return;
+      }
+      if (!this.pointerLocked || !this.player.alive) return;
+
+      if (e.button === 0) {
+        this.mouseDown = true;
+        this.tryShootOrThrow();
+      } else if (e.button === 2) {
+        this.toggleScope();
+      }
+    });
+
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.mouseDown = false;
+    });
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    document.addEventListener('keydown', (e) => {
+      this.keys[e.code] = true;
+
+      if (!this.matchActive) return;
+
+      if (e.code === 'KeyB') {
+        const buyEl = document.getElementById('buy-menu');
+        this.toggleBuyMenu(buyEl.classList.contains('hidden'));
+      } else if (e.code === 'Tab') {
+        e.preventDefault();
+        document.getElementById('scoreboard').classList.remove('hidden');
+        this.updateScoreboard();
+      } else if (e.code === 'KeyR') {
+        this.startReload();
+      } else if (e.code === 'KeyF') {
+        // CS2 Weapon Inspect!
+        if (!this.player.reloading && !this.player.scoped) {
+          this.player.inspectTimer = 1.6;
+        }
+      } else if (e.code === 'Digit1') {
+        if (this.player.inventory[1]) this.switchSlot(1);
+      } else if (e.code === 'Digit2') {
+        if (this.player.inventory[2]) this.switchSlot(2);
+      } else if (e.code === 'Digit3') {
+        this.switchSlot(3);
+      } else if (e.code === 'Digit4') {
+        if (this.player.inventory[4].length > 0) this.switchSlot(4);
+      } else if (e.code === 'Space' && this.player.onGround && this.player.alive) {
+        this.player.vel.y = 6.5;
+        this.player.onGround = false;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      if (e.code === 'Tab') {
+        document.getElementById('scoreboard').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('sens-slider').addEventListener('input', (e) => {
+      this.sensitivity = parseFloat(e.target.value);
+      document.getElementById('sens-val').textContent = this.sensitivity.toFixed(1);
+    });
+  }
+
+  resumeGame() {
+    document.getElementById('pause-menu').classList.add('hidden');
+    this.canvas.requestPointerLock();
+  }
+
+  toggleBuyMenu(show) {
+    const buyEl = document.getElementById('buy-menu');
+    if (show) {
+      if (this.phase !== 'BUY' && this.roundTimer < 95) {
+        this.addKillfeed('SYSTEM', '구매 시간 종료 (라운드 초반 20초 이내만 가능)', 'SHOP', false);
+        return;
+      }
+      document.exitPointerLock();
+      document.getElementById('buy-money').textContent = this.player.money;
+      document.getElementById('btn-buy-kit').style.display = this.playerTeam === 'CT' ? 'block' : 'none';
+      buyEl.classList.remove('hidden');
+    } else {
+      buyEl.classList.add('hidden');
+      this.canvas.requestPointerLock();
+    }
+  }
+
+  buyItem(itemId) {
+    const p = this.player;
+    const msgEl = document.getElementById('buy-msg');
+    const setMsg = (txt, ok = true) => {
+      msgEl.textContent = txt;
+      msgEl.className = `text-sm font-bold ${ok ? 'text-emerald-400' : 'text-red-400'}`;
+    };
+
+    const prices = {
+      kevlar: 650, helmet: 1000, kit: 400,
+      deagle: 700, mp9: 1250, p90: 2350, ak47: 2700, m4a4: 3100, awp: 4750,
+      he: 300, smoke: 300, flash: 200
+    };
+
+    const cost = prices[itemId];
+    if (p.money < cost) {
+      setMsg('❌ 자금이 부족합니다!', false);
+      return;
+    }
+
+    if (itemId === 'kevlar') {
+      p.money -= cost; p.armor = 100;
+      setMsg('✔️ 방탄복 구매 완료');
+    } else if (itemId === 'helmet') {
+      p.money -= cost; p.armor = 100; p.helmet = true;
+      setMsg('✔️ 방탄복 + 헬멧 구매 완료');
+    } else if (itemId === 'kit') {
+      if (p.defuseKit) { setMsg('이미 해체 키트를 보유 중입니다.', false); return; }
+      p.money -= cost; p.defuseKit = true;
+      setMsg('✔️ C4 해체 키트 구매 완료');
+    } else if (['he', 'smoke', 'flash'].includes(itemId)) {
+      if (p.inventory[4].length >= 3) { setMsg('투척물은 최대 3개까지 소지 가능합니다.', false); return; }
+      p.money -= cost;
+      p.inventory[4].push(itemId);
+      setMsg(`✔️ ${itemId.toUpperCase()} 수류탄 구매 완료`);
+    } else {
+      const wData = WEAPONS[itemId];
+      p.money -= cost;
+      p.inventory[wData.slot] = { ...wData, mag: wData.magSize, res: wData.reserve };
+      this.switchSlot(wData.slot);
+      setMsg(`✔️ ${wData.name} 구매 완료`);
+    }
+
+    sfx.playBuy();
+    document.getElementById('buy-money').textContent = p.money;
+    this.updateHUD();
+  }
+
+  getActiveWeapon() {
+    if (this.player.currentSlot === 4) return null;
+    return this.player.inventory[this.player.currentSlot];
+  }
+
+  switchSlot(slot) {
+    if (this.player.currentSlot === slot) return;
+    this.player.currentSlot = slot;
+    this.player.reloading = false;
+    this.player.inspectTimer = 0;
+    this.setScope(false);
+    this.updateViewmodelAppearance();
+    this.updateHUD();
+  }
+
+  toggleScope() {
+    const w = this.getActiveWeapon();
+    if (!w || w.id !== 'awp') return;
+    this.setScope(!this.player.scoped);
+  }
+
+  setScope(state) {
+    this.player.scoped = state;
+    this.camera.fov = state ? 25 : 75;
+    this.camera.updateProjectionMatrix();
+    document.getElementById('awp-scope').style.display = state ? 'block' : 'none';
+    this.vmGroup.visible = !state;
+  }
+
+  startReload() {
+    const w = this.getActiveWeapon();
+    if (!w || w.slot === 3 || this.player.reloading) return;
+    if (w.mag >= w.magSize || w.res <= 0) return;
+
+    this.player.reloading = true;
+    this.player.inspectTimer = 0;
+    this.player.reloadEnd = performance.now() + w.reloadTime * 1000;
+    this.setScope(false);
+    sfx.playReload();
+  }
+
+  tryShootOrThrow() {
+    const now = performance.now() / 1000;
+    const p = this.player;
+    p.inspectTimer = 0;
+
+    if (p.currentSlot === 4) {
+      if (p.inventory[4].length === 0) return;
+      const grenType = p.inventory[4].shift();
+      this.spawnGrenade(grenType, p.pos.clone(), this.getLookDirection(), 'PLAYER');
+      if (p.inventory[4].length === 0) {
+        this.switchSlot(p.inventory[1] ? 1 : 2);
+      } else {
+        this.updateHUD();
+      }
+      return;
+    }
+
+    const w = this.getActiveWeapon();
+    if (!w || p.reloading) return;
+    if (now - p.lastShot < w.fireRate) return;
+
+    if (w.id === 'knife') {
+      p.lastShot = now;
+      sfx.playKnifeSlash();
+      this.vmGroup.position.z = -0.22;
+      this.performHitscan(w, 0);
+      return;
+    }
+
+    if (w.mag <= 0) {
+      this.startReload();
+      return;
+    }
+
+    w.mag--;
+    p.lastShot = now;
+    sfx.playGunshot(w.id, 0);
+
+    // Muzzle flash, point light & shell ejection
+    this.muzzleFlash.material.opacity = 0.92;
+    this.muzzleLight.intensity = 2.4;
+    this.vmGroup.position.z = 0.085;
+    this.spawnShellCasing();
+
+    const speed = Math.hypot(p.vel.x, p.vel.z);
+    const movePenalty = speed > 0.8 ? (w.id === 'awp' ? 0.14 : 0.042) : 0;
+    const scopePenalty = (w.id === 'awp' && !p.scoped) ? 0.11 : 0;
+    const totalSpread = w.spread + movePenalty + scopePenalty + p.recoilPitch * 0.4;
+
+    this.performHitscan(w, totalSpread);
+
+    p.recoilPitch += w.recoil;
+    p.recoilYaw += (Math.random() - 0.5) * w.recoil * 0.85;
+
+    if (w.id === 'awp' && p.scoped) {
+      this.setScope(false);
+    }
+
+    if (w.mag === 0 && w.res > 0) {
+      this.startReload();
+    }
+    this.updateHUD();
+  }
+
+  spawnShellCasing() {
+    const shell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.032, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.2 })
+    );
+    const rightVec = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
+    shell.position.copy(this.player.pos).addScaledVector(rightVec, 0.28);
+    shell.position.y -= 0.16;
+
+    const vel = rightVec.multiplyScalar(1.8 + Math.random());
+    vel.y = 1.6 + Math.random();
+    this.scene.add(shell);
+    this.shells.push({ mesh: shell, vel, life: 0.65 });
+  }
+
+  getLookDirection() {
+    const dir = new THREE.Vector3(0, 0, -1);
+    const euler = new THREE.Euler(this.player.pitch + this.player.recoilPitch, this.player.yaw + this.player.recoilYaw, 0, 'YXZ');
+    dir.applyEuler(euler).normalize();
+    return dir;
+  }
+
+  performHitscan(weapon, spread) {
+    const origin = this.camera.position.clone();
+    const dir = this.getLookDirection();
+    dir.x += (Math.random() - 0.5) * spread;
+    dir.y += (Math.random() - 0.5) * spread;
+    dir.z += (Math.random() - 0.5) * spread;
+    dir.normalize();
+
+    let closestDist = weapon.range;
+    let hitPoint = origin.clone().addScaledVector(dir, closestDist);
+    let hitBot = null;
+    let isHeadshot = false;
+
+    const ray = new THREE.Ray(origin, dir);
+    const box3 = new THREE.Box3();
+    const targetPt = new THREE.Vector3();
+
+    for (const c of this.colliders) {
+      box3.min.set(c.minX, c.minY, c.minZ);
+      box3.max.set(c.maxX, c.maxY, c.maxZ);
+      if (ray.intersectBox(box3, targetPt)) {
+        const d = origin.distanceTo(targetPt);
+        if (d < closestDist) {
+          closestDist = d;
+          hitPoint.copy(targetPt);
+        }
+      }
+    }
+
+    for (const bot of this.bots) {
+      if (!bot.alive || bot.team === this.playerTeam) continue;
+
+      const headCenter = bot.mesh.position.clone().add(new THREE.Vector3(0, 1.56, 0));
+      const headDist = ray.distanceSqToPoint(headCenter);
+      const tHead = origin.distanceTo(headCenter);
+      if (headDist <= 0.24 * 0.24 && tHead < closestDist) {
+        closestDist = tHead;
+        hitPoint.copy(headCenter);
+        hitBot = bot;
+        isHeadshot = true;
+        continue;
+      }
+
+      box3.min.set(bot.mesh.position.x - 0.36, bot.mesh.position.y, bot.mesh.position.z - 0.36);
+      box3.max.set(bot.mesh.position.x + 0.36, bot.mesh.position.y + 1.42, bot.mesh.position.z + 0.36);
+      if (ray.intersectBox(box3, targetPt)) {
+        const d = origin.distanceTo(targetPt);
+        if (d < closestDist) {
+          closestDist = d;
+          hitPoint.copy(targetPt);
+          hitBot = bot;
+          isHeadshot = false;
+        }
+      }
+    }
+
+    if (weapon.id !== 'knife') {
+      const muzzlePos = origin.clone().addScaledVector(dir, 0.75);
+      muzzlePos.y -= 0.15;
+      this.spawnTracer(muzzlePos, hitPoint, 0xffe066);
+    }
+
+    if (hitBot) {
+      let dmg = weapon.damage * (isHeadshot ? weapon.hsMult : 1.0);
+      if (hitBot.armor > 0 && (!isHeadshot || hitBot.helmet)) {
+        dmg *= 0.72;
+      }
+      this.triggerHitmarker(isHeadshot);
+      this.damageEntity(hitBot, Math.round(dmg), 'PLAYER (나)', weapon.name, isHeadshot);
+      this.spawnImpactParticles(hitPoint, 0xdc2626, 8);
+    } else if (closestDist < weapon.range) {
+      this.spawnImpactParticles(hitPoint, 0xfbbf24, 5);
+    }
+  }
+
+  triggerHitmarker(isHeadshot) {
+    const hm = document.getElementById('hitmarker');
+    hm.style.opacity = '1';
+    if (isHeadshot) sfx.playHeadshotDink();
+    else sfx.playHitMarker();
+    setTimeout(() => { hm.style.opacity = '0'; }, 110);
+  }
+
+  spawnTracer(start, end, colorHex) {
+    const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.75 });
+    const line = new THREE.Line(geo, mat);
+    this.scene.add(line);
+    this.tracers.push({ line, life: 0.08 });
+  }
+
+  spawnImpactParticles(pos, colorHex, count) {
+    const geo = new THREE.BoxGeometry(0.07, 0.07, 0.07);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pos);
+      const vel = new THREE.Vector3(
+        (Math.random() - 0.5) * 4.2,
+        Math.random() * 3.5 + 1,
+        (Math.random() - 0.5) * 4.2
+      );
+      this.scene.add(mesh);
+      this.particles.push({ mesh, vel, life: 0.35 });
+    }
+  }
+
+  spawnGrenade(type, pos, dir, thrower) {
+    const colorMap = { he: 0x3f6212, smoke: 0x94a3b8, flash: 0xe2e8f0 };
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 10, 10),
+      new THREE.MeshStandardMaterial({ color: colorMap[type] })
+    );
+    mesh.position.copy(pos);
+    this.scene.add(mesh);
+
+    const vel = dir.clone().multiplyScalar(19);
+    vel.y += 4.8;
+    this.grenades.push({ type, mesh, vel, timer: 1.75, thrower });
+  }
+
+  detonateGrenade(g) {
+    const pos = g.mesh.position.clone();
+    this.scene.remove(g.mesh);
+
+    if (g.type === 'he') {
+      sfx.playExplosion();
+      this.spawnImpactParticles(pos, 0xf97316, 28);
+      if (this.player.alive) {
+        const d = pos.distanceTo(this.player.pos);
+        if (d < 11) this.damagePlayer(Math.round((1 - d / 11) * 85), g.thrower, 'HE 수류탄');
+      }
+      for (const b of this.bots) {
+        if (!b.alive) continue;
+        const d = pos.distanceTo(b.mesh.position);
+        if (d < 11) this.damageEntity(b, Math.round((1 - d / 11) * 90), g.thrower, 'HE 수류탄', false);
+      }
+    } else if (g.type === 'smoke') {
+      sfx.playKnifeSlash();
+      const smokeMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(5.2, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.87, roughness: 1 })
+      );
+      smokeMesh.position.copy(pos);
+      smokeMesh.position.y = Math.max(2.2, pos.y + 1.8);
+      this.scene.add(smokeMesh);
+      this.smokes.push({ mesh: smokeMesh, pos: smokeMesh.position.clone(), timer: 15.0 });
+    } else if (g.type === 'flash') {
+      sfx.playExplosion();
+      if (this.player.alive && pos.distanceTo(this.player.pos) < 20) {
+        const flashEl = document.getElementById('flash-overlay');
+        flashEl.style.opacity = '0.95';
+        setTimeout(() => { flashEl.style.opacity = '0'; }, 1400);
+      }
+      for (const b of this.bots) {
+        if (b.alive && pos.distanceTo(b.mesh.position) < 18) {
+          b.blindTimer = 2.8;
+        }
+      }
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 7. ARTICULATED 3D BOTS & HUMAN-LIKE COMBAT AI (NO AIMBOT!)
+   * ============================================================================
+   */
+  spawnBots() {
+    for (const b of this.bots) this.scene.remove(b.mesh);
+    this.bots = [];
+
+    const ctNames = ['BOT Gabe', 'BOT KennyS', 'BOT Niko', 'BOT S1mple', 'BOT Zywoo'];
+    const tNames = ['BOT Karrigan', 'BOT Ropz', 'BOT Twistzz', 'BOT Donk', 'BOT M0nesy'];
+
+    const ctCount = this.playerTeam === 'CT' ? 4 : 5;
+    const tCount = this.playerTeam === 'T' ? 4 : 5;
+
+    for (let i = 0; i < ctCount; i++) {
+      this.createBot('CT', ctNames[i], new THREE.Vector3(2 + i * 3, 0, -61), i);
+    }
+    for (let i = 0; i < tCount; i++) {
+      this.createBot('T', tNames[i], new THREE.Vector3(-8 + i * 3.5, 0, 62), i);
+    }
+  }
+
+  createBot(team, name, spawnPos, index) {
+    const group = new THREE.Group();
+    const isCT = team === 'CT';
+
+    const uniformMat = new THREE.MeshStandardMaterial({ color: isCT ? 0x1e3a8a : 0x9a6b3b, roughness: 0.75 });
+    const vestMat = new THREE.MeshStandardMaterial({ color: isCT ? 0x1e293b : 0x4b5563, roughness: 0.65 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdba982, roughness: 0.6 });
+    const helmetMat = new THREE.MeshStandardMaterial({ color: isCT ? 0x0f172a : 0x78350f, roughness: 0.5 });
+
+    // Legs
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.24), uniformMat);
+    leftLeg.position.set(-0.15, 0.36, 0);
+    leftLeg.castShadow = true;
+    group.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.24), uniformMat);
+    rightLeg.position.set(0.15, 0.36, 0);
+    rightLeg.castShadow = true;
+    group.add(rightLeg);
+
+    // Tactical Vest Torso
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.34), vestMat);
+    torso.position.y = 1.06;
+    torso.castShadow = true;
+    group.add(torso);
+
+    // Head + Helmet / Visor
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), skinMat);
+    head.position.y = 1.60;
+    head.castShadow = true;
+    group.add(head);
+
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.225, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), helmetMat);
+    cap.position.y = 1.63;
+    group.add(cap);
+
+    // Third-person Rifle
+    const gun = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.09, 0.68),
+      new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7 })
+    );
+    gun.position.set(0.26, 1.15, 0.34);
+    group.add(gun);
+
+    group.position.copy(spawnPos);
+    this.scene.add(group);
+
+    // Assign Multi-Waypoint Tactical Route
+    let path;
+    if (team === 'T') {
+      const keys = ['longA', 'catwalk', 'bTunnels'];
+      path = T_PATHS[keys[index % keys.length]].map(v => v.clone());
+    } else {
+      const keys = ['holdA', 'holdMidShort', 'holdB'];
+      path = CT_PATHS[keys[index % keys.length]].map(v => v.clone());
+    }
+
+    const weaponPool = this.roundNum === 1 ? [WEAPONS.glock] : [WEAPONS.ak47, WEAPONS.m4a4, WEAPONS.mp9, WEAPONS.awp];
+    const chosenWeapon = weaponPool[Math.floor(Math.random() * weaponPool.length)];
+
+    this.bots.push({
+      team,
+      name,
+      mesh: group,
+      leftLeg,
+      rightLeg,
+      hp: 100,
+      armor: this.roundNum > 1 ? 100 : 0,
+      helmet: this.roundNum > 1,
+      alive: true,
+      weapon: chosenWeapon,
+      path,
+      pathIdx: 0,
+      currentYaw: isCT ? 0 : Math.PI,
+      lastShot: 0,
+      reactionTimer: 0,
+      burstCount: 0,
+      burstCooldown: 0,
+      strafeDir: Math.random() > 0.5 ? 1 : -1,
+      strafeTimer: 0,
+      blindTimer: 0,
+      walkPhase: Math.random() * 6,
+      kills: 0,
+      deaths: 0
+    });
+  }
+
+  updateBots(dt) {
+    if (this.phase === 'BUY') return;
+
+    const cfg = BOT_DIFFICULTIES[this.difficulty] || BOT_DIFFICULTIES.normal;
+
+    for (const bot of this.bots) {
+      if (!bot.alive) continue;
+      if (bot.blindTimer > 0) {
+        bot.blindTimer -= dt;
+        continue;
+      }
+
+      const bPos = bot.mesh.position;
+      bPos.y = this.getGroundHeight(bPos.x, bPos.z);
+
+      // Objective override: Bomb Plant / Rotate to Defuse
+      if (this.bombPlanted && bot.team === 'CT') {
+        bot.path = [this.bombPos.clone()];
+        bot.pathIdx = 0;
+      } else if (!this.bombPlanted && bot.team === 'T') {
+        if (bPos.distanceTo(SITE_A) < 5.0) {
+          this.plantBomb('A', SITE_A, bot.name);
+        } else if (bPos.distanceTo(SITE_B) < 5.0) {
+          this.plantBomb('B', SITE_B, bot.name);
+        }
+      }
+
+      if (this.bombPlanted && bot.team === 'CT' && bPos.distanceTo(this.bombPos) < 3.2) {
+        bot.defuseProgress = (bot.defuseProgress || 0) + dt;
+        if (bot.defuseProgress >= 5.0) {
+          this.defuseBomb(bot.name);
+          return;
+        }
+      }
+
+      // Scan for visible enemies
+      let nearestEnemy = null;
+      let nearestDist = 56;
+
+      if (this.player.alive && this.playerTeam !== bot.team) {
+        const d = bPos.distanceTo(this.player.pos);
+        if (d < nearestDist && this.hasLineOfSight(bPos, this.player.pos)) {
+          nearestDist = d;
+          nearestEnemy = { isPlayer: true, pos: this.player.pos };
+        }
+      }
+
+      for (const other of this.bots) {
+        if (!other.alive || other.team === bot.team) continue;
+        const d = bPos.distanceTo(other.mesh.position);
+        if (d < nearestDist && this.hasLineOfSight(bPos, other.mesh.position)) {
+          nearestDist = d;
+          nearestEnemy = { isPlayer: false, bot: other, pos: other.mesh.position };
+        }
+      }
+
+      if (nearestEnemy) {
+        // 1. Human-like smooth angular turning (NO instant 180 snap!)
+        const dx = nearestEnemy.pos.x - bPos.x;
+        const dz = nearestEnemy.pos.z - bPos.z;
+        const targetYaw = Math.atan2(dx, dz);
+        let diff = targetYaw - bot.currentYaw;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        bot.currentYaw += diff * Math.min(1, cfg.turnSpeed * dt);
+        bot.mesh.rotation.y = bot.currentYaw;
+
+        // 2. Human-like Strafing during firefight
+        bot.strafeTimer -= dt;
+        if (bot.strafeTimer <= 0) {
+          bot.strafeTimer = 0.5 + Math.random() * 0.8;
+          bot.strafeDir = (Math.random() < 0.3) ? 0 : (Math.random() > 0.5 ? 1 : -1);
+        }
+        if (bot.strafeDir !== 0) {
+          const strafeVec = new THREE.Vector3(Math.cos(bot.currentYaw), 0, -Math.sin(bot.currentYaw)).multiplyScalar(bot.strafeDir * 2.8 * dt);
+          const nextS = bPos.clone().add(strafeVec);
+          if (!this.checkCollision(nextS, 0.45)) bPos.copy(nextS);
+        }
+
+        // 3. Reaction Delay & Burst Fire Control
+        bot.reactionTimer += dt;
+        if (bot.burstCooldown > 0) {
+          bot.burstCooldown -= dt;
+          continue;
+        }
+
+        const now = performance.now() / 1000;
+        const aligned = Math.abs(diff) < 0.35; // Must finish turning toward target before shooting
+
+        if (aligned && bot.reactionTimer >= cfg.reactionDelay && now - bot.lastShot >= bot.weapon.fireRate * 1.25) {
+          bot.lastShot = now;
+          bot.burstCount++;
+
+          if (bot.burstCount >= cfg.burstLen) {
+            bot.burstCount = 0;
+            bot.burstCooldown = cfg.burstPause;
+          }
+
+          const distToPlayer = bPos.distanceTo(this.player.pos);
+          sfx.playGunshot(bot.weapon.id, distToPlayer);
+
+          // Realistic Aim Wobble on visual tracer and hit calculation
+          const wobble = cfg.aimWobble * (1 + nearestDist * 0.015);
+          const start = bPos.clone().add(new THREE.Vector3(0, 1.38, 0));
+          const end = nearestEnemy.pos.clone().add(new THREE.Vector3(
+            (Math.random() - 0.5) * wobble * 1.8,
+            0.9 + (Math.random() - 0.5) * wobble,
+            (Math.random() - 0.5) * wobble * 1.8
+          ));
+          this.spawnTracer(start, end, bot.team === 'CT' ? 0x60a5fa : 0xfbbf24);
+
+          // Hit probability scales naturally with distance, movement, and difficulty
+          const movePenalty = bot.strafeDir !== 0 ? 0.82 : 1.0;
+          const distFactor = Math.max(0.18, 1 - (nearestDist / 72));
+          const finalHitProb = cfg.accuracy * distFactor * movePenalty;
+
+          if (Math.random() < finalHitProb) {
+            const isHS = Math.random() < cfg.hsChance;
+            const dmg = Math.round(bot.weapon.damage * (isHS ? 2.1 : 0.85));
+            if (nearestEnemy.isPlayer) {
+              this.damagePlayer(dmg, bot.name, bot.weapon.name);
+            } else {
+              this.damageEntity(nearestEnemy.bot, dmg, bot.name, bot.weapon.name, isHS);
+            }
+          }
+        }
+      } else {
+        // Reset reaction timer when line of sight is lost
+        bot.reactionTimer = Math.max(0, bot.reactionTimer - dt * 1.5);
+        bot.burstCount = 0;
+
+        // Follow Waypoint Path
+        const wp = bot.path[bot.pathIdx];
+        if (wp) {
+          const toTarget = wp.clone().sub(bPos);
+          toTarget.y = 0;
+          if (toTarget.length() < 2.4 && bot.pathIdx < bot.path.length - 1) {
+            bot.pathIdx++;
+          } else if (toTarget.length() > 1.6) {
+            toTarget.normalize();
+            const targetYaw = Math.atan2(toTarget.x, toTarget.z);
+            bot.currentYaw = targetYaw;
+            bot.mesh.rotation.y = targetYaw;
+
+            const speed = 4.6;
+            const nextPos = bPos.clone().addScaledVector(toTarget, speed * dt);
+            if (!this.checkCollision(nextPos, 0.45)) {
+              bPos.copy(nextPos);
+            } else {
+              const slideX = bPos.clone(); slideX.x += toTarget.x * speed * dt;
+              const slideZ = bPos.clone(); slideZ.z += toTarget.z * speed * dt;
+              if (!this.checkCollision(slideX, 0.45)) bPos.copy(slideX);
+              else if (!this.checkCollision(slideZ, 0.45)) bPos.copy(slideZ);
+            }
+
+            // Leg walking animation
+            bot.walkPhase += dt * 11;
+            bot.leftLeg.rotation.x = Math.sin(bot.walkPhase) * 0.45;
+            bot.rightLeg.rotation.x = -Math.sin(bot.walkPhase) * 0.45;
+          }
+        }
+      }
+    }
+  }
+
+  hasLineOfSight(fromPos, toPos) {
+    const start = fromPos.clone().add(new THREE.Vector3(0, 1.45, 0));
+    const end = toPos.clone().add(new THREE.Vector3(0, 1.25, 0));
+    const dir = end.clone().sub(start);
+    const maxDist = dir.length();
+    dir.normalize();
+
+    for (const s of this.smokes) {
+      const ray = new THREE.Ray(start, dir);
+      if (ray.distanceSqToPoint(s.pos) < 4.8 * 4.8 && start.distanceTo(s.pos) < maxDist) {
+        return false;
+      }
+    }
+
+    const ray = new THREE.Ray(start, dir);
+    const box3 = new THREE.Box3();
+    const hitPt = new THREE.Vector3();
+    for (const c of this.colliders) {
+      box3.min.set(c.minX, c.minY, c.minZ);
+      box3.max.set(c.maxX, c.maxY, c.maxZ);
+      if (ray.intersectBox(box3, hitPt)) {
+        if (start.distanceTo(hitPt) < maxDist) return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * ============================================================================
+   * 8. DAMAGE, KILLFEED, BOMB & ROUND ECONOMY LOGIC
+   * ============================================================================
+   */
+  damageEntity(bot, dmg, killerName, weaponName, isHS) {
+    if (!bot.alive) return;
+    bot.hp -= dmg;
+    if (bot.hp <= 0) {
+      bot.hp = 0;
+      bot.alive = false;
+      bot.deaths++;
+      bot.mesh.rotation.x = Math.PI / 2;
+      bot.mesh.position.y += 0.25;
+
+      if (killerName.includes('PLAYER')) {
+        this.player.kills++;
+        const wObj = Object.values(WEAPONS).find(w => w.name === weaponName);
+        const reward = wObj ? wObj.killReward : 300;
+        this.player.money = Math.min(16000, this.player.money + reward);
+      } else {
+        const killerBot = this.bots.find(b => b.name === killerName);
+        if (killerBot) killerBot.kills++;
+      }
+
+      this.addKillfeed(killerName, bot.name, weaponName, isHS);
+      this.checkRoundWinCondition();
+      this.updateHUD();
+    }
+  }
+
+  damagePlayer(dmg, killerName, weaponName) {
+    if (!this.player.alive) return;
+    if (this.player.armor > 0) {
+      const absorbed = Math.min(this.player.armor, Math.round(dmg * 0.45));
+      this.player.armor -= absorbed;
+      dmg -= absorbed;
+    }
+    this.player.hp = Math.max(0, this.player.hp - dmg);
+
+    const vig = document.getElementById('damage-vignette');
+    vig.style.boxShadow = 'inset 0 0 110px rgba(220, 20, 20, 0.75)';
+    setTimeout(() => { vig.style.boxShadow = 'inset 0 0 90px rgba(220, 20, 20, 0)'; }, 220);
+
+    if (this.player.hp <= 0) {
+      this.player.alive = false;
+      this.player.deaths++;
+      this.setScope(false);
+      this.vmGroup.visible = false;
+      const killerBot = this.bots.find(b => b.name === killerName);
+      if (killerBot) killerBot.kills++;
+      this.addKillfeed(killerName, 'PLAYER (나)', weaponName, false);
+      this.checkRoundWinCondition();
+    }
+    this.updateHUD();
+  }
+
+  addKillfeed(killer, victim, weapon, isHS) {
+    const kf = document.getElementById('killfeed');
+    const row = document.createElement('div');
+    row.className = 'bg-slate-950/85 border border-slate-700 px-3 py-1 rounded text-xs font-bold flex items-center gap-2 shadow-lg';
+    row.innerHTML = `
+      <span class="text-amber-300">${killer}</span>
+      <span class="text-slate-400">[${weapon}]</span>
+      ${isHS ? '<span class="text-red-500">🎯HS</span>' : ''}
+      <span class="text-slate-200">${victim}</span>
+    `;
+    kf.appendChild(row);
+    setTimeout(() => { row.remove(); }, 5000);
+  }
+
+  plantBomb(site, pos, planterName) {
+    if (this.bombPlanted) return;
+    this.bombPlanted = true;
+    this.bombSite = site;
+    this.bombTimer = 40;
+    this.bombPos.copy(pos);
+    this.bombPos.y += 0.12;
+
+    this.bombMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.18, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xef4444, emissiveIntensity: 0.65 })
+    );
+    this.bombMesh.position.copy(this.bombPos);
+    this.scene.add(this.bombMesh);
+
+    document.getElementById('bomb-site-label').textContent = site;
+    document.getElementById('bomb-banner').classList.remove('hidden');
+    this.addKillfeed(planterName, `SITE ${site}`, '💣 C4 PLANTED', false);
+  }
+
+  defuseBomb(defuserName) {
+    if (!this.bombPlanted) return;
+    this.bombPlanted = false;
+    if (this.bombMesh) this.scene.remove(this.bombMesh);
+    document.getElementById('bomb-banner').classList.add('hidden');
+    this.endRound('CT', `${defuserName}님이 C4 폭탄을 해체했습니다!`);
+  }
+
+  checkRoundWinCondition() {
+    if (this.phase === 'END') return;
+    const ctAlive = (this.playerTeam === 'CT' && this.player.alive ? 1 : 0) + this.bots.filter(b => b.team === 'CT' && b.alive).length;
+    const tAlive = (this.playerTeam === 'T' && this.player.alive ? 1 : 0) + this.bots.filter(b => b.team === 'T' && b.alive).length;
+
+    if (ctAlive === 0) {
+      this.endRound('T', '대테러부대(CT) 전멸!');
+    } else if (tAlive === 0 && !this.bombPlanted) {
+      this.endRound('CT', '테러리스트(T) 전멸!');
+    }
+  }
+
+  endRound(winnerTeam, reason) {
+    if (this.phase === 'END') return;
+    this.phase = 'END';
+
+    if (winnerTeam === 'CT') this.ctScore++;
+    else this.tScore++;
+
+    const won = (winnerTeam === this.playerTeam);
+    const bonus = won ? 3250 : 1900;
+    this.player.money = Math.min(16000, this.player.money + bonus);
+
+    const banner = document.getElementById('round-banner');
+    const title = document.getElementById('round-winner-title');
+    title.textContent = winnerTeam === 'CT' ? 'COUNTER-TERRORISTS WIN' : 'TERRORISTS WIN';
+    title.className = `text-3xl font-black tracking-wider mb-1 ${winnerTeam === 'CT' ? 'text-blue-400' : 'text-amber-400'}`;
+    document.getElementById('round-winner-sub').textContent = `${reason} • 라운드 보상 +$${bonus}`;
+    banner.classList.remove('hidden');
+
+    this.updateHUD();
+
+    setTimeout(() => {
+      banner.classList.add('hidden');
+      if (this.ctScore >= this.targetRounds || this.tScore >= this.targetRounds) {
+        this.addKillfeed('MATCH OVER', `최종 스코어 CT ${this.ctScore} : ${this.tScore} T`, 'GG', false);
+        setTimeout(() => location.reload(), 2500);
+        return;
+      }
+      this.roundNum++;
+      this.startNewRound();
+    }, 4000);
+  }
+
+  startNewRound() {
+    this.phase = 'BUY';
+    this.buyTimer = 11;
+    this.roundTimer = 115;
+    this.bombPlanted = false;
+    if (this.bombMesh) this.scene.remove(this.bombMesh);
+    document.getElementById('bomb-banner').classList.add('hidden');
+
+    for (const s of this.smokes) this.scene.remove(s.mesh);
+    this.smokes = [];
+
+    const p = this.player;
+    p.hp = 100;
+    p.alive = true;
+    p.reloading = false;
+    p.inspectTimer = 0;
+    p.vel.set(0, 0, 0);
+    p.pos.set(this.playerTeam === 'CT' ? 6 : -4, 1.7, this.playerTeam === 'CT' ? -60 : 62);
+    p.yaw = this.playerTeam === 'CT' ? 0 : Math.PI;
+    p.pitch = 0;
+    this.vmGroup.visible = true;
+
+    if (p.inventory[1]) { p.inventory[1].mag = p.inventory[1].magSize; p.inventory[1].res = p.inventory[1].reserve; }
+    if (p.inventory[2]) { p.inventory[2].mag = p.inventory[2].magSize; p.inventory[2].res = p.inventory[2].reserve; }
+
+    this.spawnBots();
+    this.updateHUD();
+  }
+
+  /**
+   * ============================================================================
+   * 9. PLAYER MOVEMENT, RAMP ELEVATION & COLLISION
+   * ============================================================================
+   */
+  getGroundHeight(x, z) {
+    let h = 0;
+    // Check sloped ramps
+    for (const r of this.ramps) {
+      if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) {
+        const val = r.axis === 'z' ? z : x;
+        const t = THREE.MathUtils.clamp((val - r.startVal) / (r.endVal - r.startVal), 0, 1);
+        h = Math.max(h, THREE.MathUtils.lerp(r.startH, r.endH, t));
+      }
+    }
+    // Check raised deck platforms (A Site & Catwalk)
+    for (const c of this.colliders) {
+      if (c.maxY <= 1.5 && x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) {
+        h = Math.max(h, c.maxY);
+      }
+    }
+    return h;
+  }
+
+  checkCollision(pos, radius = 0.42) {
+    const feetY = pos.y - 1.35; // Step-up tolerance for ramps & decks
+    for (const c of this.colliders) {
+      if (
+        pos.x + radius > c.minX && pos.x - radius < c.maxX &&
+        pos.z + radius > c.minZ && pos.z - radius < c.maxZ &&
+        pos.y > c.minY && feetY < c.maxY - 0.35
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  updatePlayer(dt) {
+    const p = this.player;
+    if (!p.alive) return;
+
+    // Reload finish check
+    if (p.reloading && performance.now() >= p.reloadEnd) {
+      const w = this.getActiveWeapon();
+      if (w) {
+        const needed = w.magSize - w.mag;
+        const take = Math.min(needed, w.res);
+        w.mag += take;
+        w.res -= take;
+      }
+      p.reloading = false;
+      this.updateHUD();
+    }
+
+    const w = this.getActiveWeapon();
+    if (this.mouseDown && w && w.auto) {
+      this.tryShootOrThrow();
+    }
+
+    // Recoil & Muzzle Light decay
+    p.recoilPitch = THREE.MathUtils.lerp(p.recoilPitch, 0, dt * 8);
+    p.recoilYaw = THREE.MathUtils.lerp(p.recoilYaw, 0, dt * 8);
+    this.muzzleFlash.material.opacity = Math.max(0, this.muzzleFlash.material.opacity - dt * 18);
+    this.muzzleLight.intensity = Math.max(0, this.muzzleLight.intensity - dt * 24);
+
+    // Viewmodel Animations: Reload Tilt / Inspect Rotation / Firing Kickback
+    this.vmGroup.position.z = THREE.MathUtils.lerp(this.vmGroup.position.z, 0, dt * 14);
+    if (p.reloading) {
+      this.vmGroup.rotation.x = THREE.MathUtils.lerp(this.vmGroup.rotation.x, -0.45, dt * 8);
+      this.vmGroup.rotation.z = THREE.MathUtils.lerp(this.vmGroup.rotation.z, 0.35, dt * 8);
+    } else if (p.inspectTimer > 0) {
+      p.inspectTimer -= dt;
+      this.vmGroup.rotation.y = Math.sin(p.inspectTimer * Math.PI) * 0.65;
+      this.vmGroup.rotation.z = Math.sin(p.inspectTimer * Math.PI) * 0.42;
+    } else {
+      this.vmGroup.rotation.x = THREE.MathUtils.lerp(this.vmGroup.rotation.x, 0, dt * 10);
+      this.vmGroup.rotation.y = THREE.MathUtils.lerp(this.vmGroup.rotation.y, 0, dt * 10);
+      this.vmGroup.rotation.z = THREE.MathUtils.lerp(this.vmGroup.rotation.z, 0, dt * 10);
+    }
+
+    // Crouch & Walk
+    p.crouching = !!(this.keys['ControlLeft'] || this.keys['KeyC']);
+    p.walking = !!this.keys['ShiftLeft'];
+    const groundY = this.getGroundHeight(p.pos.x, p.pos.z);
+    const targetEyeHeight = groundY + (p.crouching ? 1.15 : 1.7);
+
+    // Movement Input
+    let forward = 0, right = 0;
+    if (this.keys['KeyW']) forward += 1;
+    if (this.keys['KeyS']) forward -= 1;
+    if (this.keys['KeyD']) right += 1;
+    if (this.keys['KeyA']) right -= 1;
+
+    const moveDir = new THREE.Vector3();
+    if (forward !== 0 || right !== 0) {
+      const sin = Math.sin(p.yaw);
+      const cos = Math.cos(p.yaw);
+      moveDir.x = -sin * forward + cos * right;
+      moveDir.z = -cos * forward - sin * right;
+      moveDir.normalize();
+    }
+
+    const baseSpeed = p.crouching ? 3.3 : (p.walking ? 4.1 : (p.scoped ? 3.5 : 7.6));
+    p.vel.x = moveDir.x * baseSpeed;
+    p.vel.z = moveDir.z * baseSpeed;
+
+    // Gravity
+    p.vel.y -= 16.8 * dt;
+
+    // Apply X & Z with sliding collision
+    const nextX = p.pos.clone(); nextX.x += p.vel.x * dt;
+    if (!this.checkCollision(nextX)) p.pos.x = nextX.x;
+
+    const nextZ = p.pos.clone(); nextZ.z += p.vel.z * dt;
+    if (!this.checkCollision(nextZ)) p.pos.z = nextZ.z;
+
+    // Apply Y
+    p.pos.y += p.vel.y * dt;
+    if (p.pos.y <= targetEyeHeight) {
+      p.pos.y = targetEyeHeight;
+      p.vel.y = 0;
+      p.onGround = true;
+    }
+
+    // Footstep sound & weapon bob
+    const horizSpeed = Math.hypot(p.vel.x, p.vel.z);
+    if (horizSpeed > 4.5 && p.onGround) {
+      this.stepAccum = (this.stepAccum || 0) + dt * horizSpeed;
+      if (this.stepAccum > 2.95) {
+        this.stepAccum = 0;
+        sfx.playFootstep();
+      }
+      this.vmGroup.position.y = Math.sin(performance.now() * 0.012) * 0.012;
+    } else {
+      this.vmGroup.position.y = THREE.MathUtils.lerp(this.vmGroup.position.y, 0, dt * 10);
+    }
+
+    this.camera.position.copy(p.pos);
+    this.camera.rotation.y = p.yaw + p.recoilYaw;
+    this.camera.rotation.x = p.pitch + p.recoilPitch;
+
+    const spreadPx = 6 + horizSpeed * 1.6 + p.recoilPitch * 160;
+    document.getElementById('ch-top').style.transform = `translateY(${-spreadPx}px)`;
+    document.getElementById('ch-bottom').style.transform = `translateY(${spreadPx}px)`;
+    document.getElementById('ch-left').style.transform = `translateX(${-spreadPx}px)`;
+    document.getElementById('ch-right').style.transform = `translateX(${spreadPx}px)`;
+
+    this.handleBombInteraction(dt);
+  }
+
+  handleBombInteraction(dt) {
+    const p = this.player;
+    const promptEl = document.getElementById('action-prompt');
+    const textEl = document.getElementById('action-text');
+    const barWrap = document.getElementById('action-bar-wrap');
+    const barFill = document.getElementById('action-bar-fill');
+
+    if (this.phase === 'END') {
+      promptEl.classList.add('hidden');
+      return;
+    }
+
+    if (this.playerTeam === 'T' && !this.bombPlanted) {
+      const inA = Math.hypot(p.pos.x - SITE_A.x, p.pos.z - SITE_A.z) < 4.8;
+      const inB = Math.hypot(p.pos.x - SITE_B.x, p.pos.z - SITE_B.z) < 4.8;
+      if (inA || inB) {
+        promptEl.classList.remove('hidden');
+        textEl.textContent = `[E] 키를 길게 눌러 ${inA ? 'A' : 'B'} 사이트에 C4 설치`;
+        if (this.keys['KeyE']) {
+          barWrap.classList.remove('hidden');
+          p.actionProgress += dt;
+          barFill.style.width = `${Math.min(100, (p.actionProgress / 3.2) * 100)}%`;
+          if (p.actionProgress >= 3.2) {
+            p.actionProgress = 0;
+            this.plantBomb(inA ? 'A' : 'B', inA ? SITE_A : SITE_B, 'PLAYER (나)');
+          }
+          return;
+        }
+      }
+    }
+
+    if (this.playerTeam === 'CT' && this.bombPlanted) {
+      if (p.pos.distanceTo(this.bombPos) < 3.6) {
+        const reqTime = p.defuseKit ? 3.5 : 7.0;
+        promptEl.classList.remove('hidden');
+        textEl.textContent = `[E] 키를 길게 눌러 C4 해체 (${reqTime}초)`;
+        if (this.keys['KeyE']) {
+          barWrap.classList.remove('hidden');
+          p.actionProgress += dt;
+          barFill.style.width = `${Math.min(100, (p.actionProgress / reqTime) * 100)}%`;
+          if (p.actionProgress >= reqTime) {
+            p.actionProgress = 0;
+            this.defuseBomb('PLAYER (나)');
+          }
+          return;
+        }
+      }
+    }
+
+    p.actionProgress = 0;
+    promptEl.classList.add('hidden');
+    barWrap.classList.add('hidden');
+  }
+
+  /**
+   * ============================================================================
+   * 10. HUD, RADAR MINIMAP & SCOREBOARD UPDATES
+   * ============================================================================
+   */
+  updateHUD() {
+    const p = this.player;
+    document.getElementById('hud-hp').textContent = p.hp;
+    document.getElementById('hud-hp-bar').style.width = `${p.hp}%`;
+    document.getElementById('hud-hp-bar').className = `h-full transition-all duration-150 ${p.hp > 35 ? 'bg-emerald-400' : 'bg-red-500'}`;
+
+    document.getElementById('hud-armor').textContent = p.armor;
+    document.getElementById('hud-armor-bar').style.width = `${p.armor}%`;
+    document.getElementById('hud-helmet').classList.toggle('hidden', !p.helmet);
+
+    document.getElementById('hud-money').textContent = p.money;
+    document.getElementById('hud-ct-score').textContent = this.ctScore;
+    document.getElementById('hud-t-score').textContent = this.tScore;
+
+    const s1 = document.getElementById('slot-1');
+    const s2 = document.getElementById('slot-2');
+    const s3 = document.getElementById('slot-3');
+    const s4 = document.getElementById('slot-4');
+
+    s1.textContent = p.inventory[1] ? `[1] ${p.inventory[1].name}` : '[1] 주무기 없음';
+    s2.textContent = p.inventory[2] ? `[2] ${p.inventory[2].name}` : '[2] 보조무기 없음';
+    s4.textContent = p.inventory[4].length > 0 ? `[4] 투척물 (${p.inventory[4].join(', ').toUpperCase()})` : '[4] 투척물 없음';
+
+    [s1, s2, s3, s4].forEach((el, idx) => {
+      const active = (p.currentSlot === idx + 1);
+      el.className = `px-3 py-1 rounded border text-xs font-bold ${active ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-slate-900/85 border-slate-700 text-slate-400'}`;
+    });
+
+    const w = this.getActiveWeapon();
+    if (w) {
+      document.getElementById('hud-weapon-name').textContent = p.reloading ? 'RELOADING...' : w.name;
+      document.getElementById('hud-ammo-mag').textContent = w.id === 'knife' ? '∞' : w.mag;
+      document.getElementById('hud-ammo-res').textContent = w.id === 'knife' ? '∞' : w.res;
+    } else {
+      document.getElementById('hud-weapon-name').textContent = 'GRENADE';
+      document.getElementById('hud-ammo-mag').textContent = p.inventory[4].length;
+      document.getElementById('hud-ammo-res').textContent = '0';
+    }
+
+    const ctAlive = (this.playerTeam === 'CT' && p.alive ? 1 : 0) + this.bots.filter(b => b.team === 'CT' && b.alive).length;
+    const tAlive = (this.playerTeam === 'T' && p.alive ? 1 : 0) + this.bots.filter(b => b.team === 'T' && b.alive).length;
+
+    document.getElementById('hud-ct-alive').innerHTML = Array(5).fill(0).map((_, i) =>
+      `<span class="w-3 h-4 rounded-sm ${i < ctAlive ? 'bg-blue-400' : 'bg-slate-800'}"></span>`
+    ).join('');
+
+    document.getElementById('hud-t-alive').innerHTML = Array(5).fill(0).map((_, i) =>
+      `<span class="w-3 h-4 rounded-sm ${i < tAlive ? 'bg-amber-400' : 'bg-slate-800'}"></span>`
+    ).join('');
+
+    let loc = 'MID / ALLEY';
+    for (const z of MAP_ZONES) {
+      if (Math.hypot(p.pos.x - z.x, p.pos.z - z.z) < z.r) {
+        loc = z.name;
+        break;
+      }
+    }
+    document.getElementById('hud-location').textContent = loc;
+  }
+
+  updateRadar() {
+    const canvas = document.getElementById('radar-canvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = 1.25;
+    const cx = w / 2, cy = h / 2;
+    const p = this.player;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(p.yaw);
+
+    const toRadar = (wx, wz) => ({
+      x: (wx - p.pos.x) * scale,
+      y: (wz - p.pos.z) * scale
+    });
+
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+    for (const c of this.colliders) {
+      const p1 = toRadar(c.minX, c.minZ);
+      const rw = (c.maxX - c.minX) * scale;
+      const rh = (c.maxZ - c.minZ) * scale;
+      ctx.fillRect(p1.x, p1.y, rw, rh);
+    }
+
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillStyle = '#f43f5e';
+    const rA = toRadar(SITE_A.x, SITE_A.z);
+    ctx.fillText('A', rA.x - 4, rA.y + 4);
+    const rB = toRadar(SITE_B.x, SITE_B.z);
+    ctx.fillText('B', rB.x - 4, rB.y + 4);
+
+    for (const b of this.bots) {
+      if (!b.alive) continue;
+      const isAlly = (b.team === this.playerTeam);
+      if (!isAlly && !this.hasLineOfSight(p.pos, b.mesh.position)) continue;
+
+      const bp = toRadar(b.mesh.position.x, b.mesh.position.z);
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = isAlly ? '#38bdf8' : '#ef4444';
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 6);
+    ctx.lineTo(cx - 4.5, cy + 5);
+    ctx.lineTo(cx + 4.5, cy + 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  updateScoreboard() {
+    document.getElementById('sb-target-rounds').textContent = `FIRST TO ${this.targetRounds} ROUNDS`;
+    document.getElementById('sb-ct-score').textContent = this.ctScore;
+    document.getElementById('sb-t-score').textContent = this.tScore;
+
+    const ctRows = [];
+    const tRows = [];
+
+    const playerRow = `
+      <div class="px-3 py-1.5 flex justify-between items-center bg-emerald-500/15 font-bold text-emerald-300">
+        <span>⭐ PLAYER (나) ${this.player.alive ? '' : '💀'}</span>
+        <div class="flex gap-6">
+          <span>$${this.player.money}</span>
+          <span>K: ${this.player.kills} / D: ${this.player.deaths}</span>
+        </div>
+      </div>`;
+
+    if (this.playerTeam === 'CT') ctRows.push(playerRow);
+    else tRows.push(playerRow);
+
+    for (const b of this.bots) {
+      const row = `
+        <div class="px-3 py-1.5 flex justify-between items-center ${b.alive ? 'text-slate-200' : 'text-slate-500'}">
+          <span>${b.name} ${b.alive ? '' : '💀'}</span>
+          <div class="flex gap-6">
+            <span>${b.weapon.name}</span>
+            <span>K: ${b.kills} / D: ${b.deaths}</span>
+          </div>
+        </div>`;
+      if (b.team === 'CT') ctRows.push(row);
+      else tRows.push(row);
+    }
+
+    document.getElementById('sb-ct-list').innerHTML = ctRows.join('');
+    document.getElementById('sb-t-list').innerHTML = tRows.join('');
+  }
+
+  /**
+   * ============================================================================
+   * 11. MAIN ANIMATION LOOP
+   * ============================================================================
+   */
+  updateTimers(dt) {
+    if (!this.matchActive || this.phase === 'END') return;
+
+    if (this.phase === 'BUY') {
+      this.buyTimer -= dt;
+      document.getElementById('hud-phase').textContent = `BUY (${Math.ceil(this.buyTimer)}s)`;
+      if (this.buyTimer <= 0) {
+        this.phase = 'LIVE';
+        document.getElementById('hud-phase').textContent = 'LIVE';
+      }
+    }
+
+    if (this.bombPlanted) {
+      this.bombTimer -= dt;
+      document.getElementById('hud-timer').textContent = `C4: ${Math.max(0, this.bombTimer).toFixed(1)}`;
+      document.getElementById('hud-timer').className = 'text-xl font-black tracking-wider text-red-500 leading-none';
+
+      const beepInterval = Math.max(0.14, this.bombTimer / 38);
+      this.beepAccumulator += dt;
+      if (this.beepAccumulator >= beepInterval) {
+        this.beepAccumulator = 0;
+        sfx.playBombBeep();
+      }
+
+      if (this.bombTimer <= 0) {
+        sfx.playExplosion();
+        this.bombPlanted = false;
+        if (this.bombMesh) this.scene.remove(this.bombMesh);
+        document.getElementById('bomb-banner').classList.add('hidden');
+        this.endRound('T', 'C4 폭탄이 폭발했습니다!');
+      }
+    } else {
+      this.roundTimer -= dt;
+      const mins = Math.floor(Math.max(0, this.roundTimer) / 60);
+      const secs = Math.floor(Math.max(0, this.roundTimer) % 60);
+      document.getElementById('hud-timer').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      document.getElementById('hud-timer').className = 'text-xl font-black tracking-wider text-white leading-none';
+
+      if (this.roundTimer <= 0) {
+        this.endRound('CT', '라운드 시간 초과! 방어 성공!');
+      }
+    }
+  }
+
+  updateEffects(dt) {
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      this.tracers[i].life -= dt;
+      if (this.tracers[i].life <= 0) {
+        this.scene.remove(this.tracers[i].line);
+        this.tracers.splice(i, 1);
+      }
+    }
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life -= dt;
+      pt.vel.y -= 12 * dt;
+      pt.mesh.position.addScaledVector(pt.vel, dt);
+      if (pt.life <= 0) {
+        this.scene.remove(pt.mesh);
+        this.particles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.shells.length - 1; i >= 0; i--) {
+      const sh = this.shells[i];
+      sh.life -= dt;
+      sh.vel.y -= 9.8 * dt;
+      sh.mesh.position.addScaledVector(sh.vel, dt);
+      sh.mesh.rotation.x += 14 * dt;
+      sh.mesh.rotation.z += 10 * dt;
+      if (sh.life <= 0) {
+        this.scene.remove(sh.mesh);
+        this.shells.splice(i, 1);
+      }
+    }
+
+    for (let i = this.grenades.length - 1; i >= 0; i--) {
+      const g = this.grenades[i];
+      g.timer -= dt;
+      g.vel.y -= 15 * dt;
+      g.mesh.position.addScaledVector(g.vel, dt);
+      if (g.mesh.position.y < 0.12) {
+        g.mesh.position.y = 0.12;
+        g.vel.y *= -0.45;
+        g.vel.x *= 0.6;
+        g.vel.z *= 0.6;
+      }
+      if (g.timer <= 0) {
+        this.detonateGrenade(g);
+        this.grenades.splice(i, 1);
+      }
+    }
+
+    for (let i = this.smokes.length - 1; i >= 0; i--) {
+      this.smokes[i].timer -= dt;
+      if (this.smokes[i].timer <= 0) {
+        this.scene.remove(this.smokes[i].mesh);
+        this.smokes.splice(i, 1);
+      }
+    }
+  }
+
+  animate() {
+    requestAnimationFrame(() => this.animate());
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - (this.lastFrame || now)) / 1000);
+    this.lastFrame = now;
+
+    if (this.matchActive) {
+      this.updateTimers(dt);
+      this.updatePlayer(dt);
+      this.updateBots(dt);
+      this.updateEffects(dt);
+      this.updateRadar();
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
 }
 
-// 아치형 조형물 생성기
-function addArchway(x, z, width, height, depth, rotY = 0) {
-  const mat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
-  const pillarW = 2.2;
-  const sideOffset = (width - pillarW) / 2;
+/**
+ * ============================================================================
+ * 12. LOBBY UI HANDLERS & INITIALIZATION
+ * ============================================================================
+ */
+let game;
+let chosenTeam = 'CT';
+let chosenDiff = 'normal';
+let chosenRounds = 7;
 
-  if (rotY === 0) {
-    addBox(x - sideOffset, height / 2, z, pillarW, height, depth, mat);
-    addBox(x + sideOffset, height / 2, z, pillarW, height, depth, mat);
-    addBox(x, height - 1.2, z, width, 2.4, depth, mat, false);
+function selectTeam(team) {
+  chosenTeam = team;
+  const ctBtn = document.getElementById('select-ct');
+  const tBtn = document.getElementById('select-t');
+  if (team === 'CT') {
+    ctBtn.className = 'cs-btn p-4 rounded-xl border-2 border-blue-500 bg-blue-950/60 text-left transition-all';
+    tBtn.className = 'cs-btn p-4 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-left transition-all opacity-75 hover:opacity-100';
   } else {
-    addBox(x, height / 2, z - sideOffset, depth, height, pillarW, mat);
-    addBox(x, height / 2, z + sideOffset, depth, height, pillarW, mat);
-    addBox(x, height - 1.2, z, depth, 2.4, width, mat, false);
+    tBtn.className = 'cs-btn p-4 rounded-xl border-2 border-amber-500 bg-amber-950/60 text-left transition-all';
+    ctBtn.className = 'cs-btn p-4 rounded-xl border-2 border-slate-700 bg-slate-900/60 text-left transition-all opacity-75 hover:opacity-100';
   }
 }
 
-// 사막 야자수 & 화분 조형물
-function addPalmTree(x, z) {
-  const potMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.9 });
-  addBox(x, 0.7, z, 2.2, 1.4, 2.2, potMat, true, '#78350f');
+function selectDiff(diff) {
+  chosenDiff = diff;
+  ['easy', 'normal', 'hard', 'pro'].forEach(d => {
+    const el = document.getElementById(`diff-${d}`);
+    el.className = d === diff
+      ? 'cs-btn py-2 rounded-lg border border-amber-400 bg-amber-500/20 text-xs font-bold text-amber-300'
+      : 'cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400';
+  });
+  document.getElementById('diff-desc').textContent = BOT_DIFFICULTIES[diff].desc;
+}
 
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 });
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 7.5, 8), trunkMat);
-  trunk.position.set(x, 4.5, z);
-  trunk.castShadow = true;
-  scene.add(trunk);
-
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f6f31, roughness: 0.7 });
-  for (let i = 0; i < 6; i++) {
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 4.2), leafMat);
-    const angle = (i / 6) * Math.PI * 2;
-    leaf.position.set(x + Math.cos(angle) * 1.8, 8.1, z + Math.sin(angle) * 1.8);
-    leaf.rotation.y = -angle;
-    leaf.rotation.x = 0.35;
-    scene.add(leaf);
+function changeLiveDiff(diff) {
+  if (game) {
+    game.difficulty = diff;
+    game.addKillfeed('SETTINGS', `AI 난이도 변경: ${BOT_DIFFICULTIES[diff].label}`, 'AI', false);
+    game.resumeGame();
   }
 }
 
-// 드럼통 조형물
-function addBarrel(x, z, color = 0x1d4ed8) {
-  const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.5 });
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.6, 14), mat);
-  mesh.position.set(x, 0.8, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  colliders.push({ minX: x - 0.65, maxX: x + 0.65, minZ: z - 0.65, maxZ: z + 0.65, maxY: 1.6 });
+function selectMatchLen(rounds) {
+  chosenRounds = rounds;
+  const map = { 4: 'short', 7: 'mid', 13: 'long' };
+  Object.entries(map).forEach(([r, id]) => {
+    const el = document.getElementById(`len-${id}`);
+    el.className = Number(r) === rounds
+      ? 'cs-btn py-2 rounded-lg border border-amber-400 bg-amber-500/20 text-xs font-bold text-amber-300'
+      : 'cs-btn py-2 rounded-lg border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400';
+  });
 }
 
-function buildDust2Map() {
-  const floorMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.9 });
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
-  const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.75 });
-  const doorMat = new THREE.MeshStandardMaterial({ map: woodDoorTex, roughness: 0.8 });
+function startMatch() {
+  sfx.init();
+  game.playerTeam = chosenTeam;
+  game.difficulty = chosenDiff;
+  game.targetRounds = chosenRounds;
+  game.matchActive = true;
 
-  // 메인 바닥 (160 x 160 대형 전장)
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
+  document.getElementById('main-menu').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('crosshair').classList.remove('hidden');
 
-  // 외곽 성벽 (Boundary Walls)
-  addBox(0, 6, -80, 164, 12, 4, wallMat); // 북쪽 (CT 스폰 뒤)
-  addBox(0, 6, 80, 164, 12, 4, wallMat);  // 남쪽 (T 스폰 뒤)
-  addBox(-80, 6, 0, 4, 12, 164, wallMat); // 서쪽 (B 사이트 외곽)
-  addBox(80, 6, 0, 4, 12, 164, wallMat);  // 동쪽 (A 롱 외곽)
-
-  // --- A 사이트 (북동쪽: x: 45, z: -52) ---
-  const siteAMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map: siteATex }));
-  siteAMesh.rotation.x = -Math.PI / 2;
-  siteAMesh.position.set(46, 0.03, -52);
-  scene.add(siteAMesh);
-
-  // A 사이트 엄폐 상자 및 구조물
-  addBox(42, 1.3, -50, 2.6, 2.6, 2.6, crateMat, true, '#a16207');
-  addBox(42, 3.6, -50, 2.0, 2.0, 2.0, crateMat, true, '#a16207');
-  addBox(52, 1.1, -56, 3.2, 2.2, 2.2, crateMat, true, '#a16207');
-  addBarrel(56, -45, 0xb91c1c);
-  addBarrel(57.4, -45.5, 0x1d4ed8);
-
-  // A 롱(Long A) 통로 & 아치문
-  addBox(30, 5, -24, 4, 10, 46, wallMat); // A 롱과 미드 사이 대형 벽
-  addArchway(56, -15, 16, 9, 2.5, 0);    // A 롱 아치 게이트
-  addBox(64, 1.3, 4, 3.2, 2.6, 3.2, crateMat, true, '#a16207'); // A 롱 엄폐 상자
-  addPalmTree(70, -28);
-
-  // --- B 사이트 (북서쪽: x: -50, z: -52) ---
-  const siteBMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map: siteBTex }));
-  siteBMesh.rotation.x = -Math.PI / 2;
-  siteBMesh.position.set(-50, 0.03, -52);
-  scene.add(siteBMesh);
-
-  // B 사이트 엄폐물 & 터널 구조
-  addBox(-30, 5, -26, 4, 10, 44, wallMat); // B 사이트와 미드 사이 대형 벽
-  addBox(-46, 1.3, -48, 2.8, 2.6, 2.8, crateMat, true, '#a16207');
-  addBox(-56, 1.4, -58, 3.4, 2.8, 2.4, crateMat, true, '#a16207');
-  addBox(-56, 3.8, -58, 2.2, 2.0, 2.0, crateMat, true, '#a16207');
-  addArchway(-54, -12, 18, 8.5, 3, 0);   // B 터널 입구 아치
-  addBox(-62, 1.2, 10, 3.0, 2.4, 3.0, crateMat, true, '#a16207');
-  addBarrel(-38, -58, 0x15803d);
-
-  // --- 미드 (Middle) & 더블 도어 (Double Doors) ---
-  // 미드 더블 도어 (살짝 틈이 벌어진 CS2 상징 구조물)
-  addBox(-7.5, 3.2, -18, 7.5, 6.4, 0.8, doorMat, true, '#713f12');
-  addBox(7.5, 3.2, -18, 7.5, 6.4, 0.8, doorMat, true, '#713f12');
-  addArchway(0, -18, 24, 9.5, 2.4, 0);
-
-  // 미드 중앙 구조물 (Xbox 스타일 점프/엄폐 박스)
-  addBox(-4, 1.1, -6, 2.6, 2.2, 2.6, crateMat, true, '#a16207');
-  addBox(12, 1.3, 12, 3.0, 2.6, 3.0, crateMat, true, '#a16207');
-  addPalmTree(18, -36);
-  addPalmTree(-18, 24);
-
-  // T 스폰 & CT 스폰 엄폐 바리케이드
-  addBox(-14, 1.2, 54, 5, 2.4, 2, wallMat);
-  addBox(14, 1.2, 54, 5, 2.4, 2, wallMat);
-  addBox(-12, 1.2, -64, 5, 2.4, 2, wallMat);
-  addBox(16, 1.2, -64, 5, 2.4, 2, wallMat);
+  game.startNewRound();
+  game.updateViewmodelAppearance();
+  game.canvas.requestPointerLock();
 }
-buildDust2Map();
 
-const SITE_A_POS = new THREE.Vector3(46, 0, -52);
-const SITE_B_POS = new THREE.Vector3(-50, 0, -52);
-
-/* ==========================================================================
-   5. 디테일 1인칭 3D 무기 모델링 빌더 (AK-47, M4A4, AWP, Pistol, Knife)
-   ========================================================================== */
-const weaponHolder = new THREE.Group();
-weaponHolder.position.set(0.26, -0.24, -0.45);
-camera.add(weaponHolder);
-
-const gunModels = {};
-let boltMesh = null;
-let muzzleFlashMesh = null;
-
-function createDetailedWeapons() {
-  const metalDark = new THREE.MeshStandardMaterial({ color: 0x1e2229, metalness: 0.82, roughness: 0.28 });
-  const metalGun = new THREE.MeshStandardMaterial({ color: 0x333a45, metalness: 0.75, roughness: 0.35 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x85461e, roughness: 0.65 });
-  const oliveMat = new THREE.MeshStandardMaterial({ color: 0x3b4d36, roughness: 0.55 });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.9, roughness: 0.1 });
-  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.95, roughness: 0.15 });
-
-  // 총구 화염 (공용)
-  const flashGeo = new THREE.ConeGeometry(0.065, 0.22, 6);
-  flashGeo.rotateX(-Math.PI / 2);
-  muzzleFlashMesh = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0 }));
-  muzzleFlashMesh.position.set(0, 0.04, -0.78);
-  weaponHolder.add(muzzleFlashMesh);
-
-  // 1) AK-47 모델
-  const ak = new THREE.Group();
-  const akReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.34), metalGun);
-  ak.add(akReceiver);
-  // 우드 개머리판
-  const akStock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.085, 0.24), woodMat);
-  akStock.position.set(0, -0.025, 0.26);
-  akStock.rotation.x = 0.15;
-  ak.add(akStock);
-  // 우드 핸드가드 (상/하단)
-  const akHandguard = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.062, 0.22), woodMat);
-  akHandguard.position.set(0, 0.005, -0.26);
-  ak.add(akHandguard);
-  // 총열 & 가스튜브
-  const akBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.32, 10), metalDark);
-  akBarrel.rotation.x = Math.PI / 2;
-  akBarrel.position.set(0, 0.015, -0.46);
-  ak.add(akBarrel);
-  const akGas = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.22, 8), metalGun);
-  akGas.rotation.x = Math.PI / 2;
-  akGas.position.set(0, 0.036, -0.28);
-  ak.add(akGas);
-  // 가늠쇠
-  const akSight = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.032, 0.016), metalDark);
-  akSight.position.set(0, 0.035, -0.58);
-  ak.add(akSight);
-  // 바나나 탄창 (2단 각도)
-  const akMag1 = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.13, 0.068), metalDark);
-  akMag1.position.set(0, -0.08, -0.08);
-  akMag1.rotation.x = -0.25;
-  ak.add(akMag1);
-  const akMag2 = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.12, 0.065), metalDark);
-  akMag2.position.set(0, -0.18, -0.12);
-  akMag2.rotation.x = -0.48;
-  ak.add(akMag2);
-  // 권총 손잡이
-  const akGrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.048), woodMat);
-  akGrip.position.set(0, -0.075, 0.09);
-  akGrip.rotation.x = 0.28;
-  ak.add(akGrip);
-  // 움직이는 노리쇠 (Bolt)
-  const akBolt = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.07), bladeMat);
-  akBolt.position.set(0.032, 0.022, -0.03);
-  ak.add(akBolt);
-  ak.userData.bolt = akBolt;
-  gunModels.ak47 = ak;
-
-  // 2) M4A4 모델
-  const m4 = new THREE.Group();
-  const m4Body = new THREE.Mesh(new THREE.BoxGeometry(0.05
+window.onload = function () {
+  game = new CS2Game();
+  game.animate();
+};
+</script>
+</body>
+</html>
